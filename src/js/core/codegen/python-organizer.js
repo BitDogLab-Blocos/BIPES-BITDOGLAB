@@ -83,9 +83,31 @@ CodeGeneratorManager.protectRobotArrowMission = function(code) {
     '  _robo_encerrar_setas()\n';
 };
 
-CodeGeneratorManager.wrapWithInfiniteLoop = function(rawCode, workspace) {
+CodeGeneratorManager.isLibraryConstLine = function(line) {
+  if (!line || line.startsWith(' ') || line.startsWith('\t')) return false;
+  var trimmed = line.trim();
+  if (!trimmed) return false;
+  if (line.indexOf(' = const(') !== -1 || line.indexOf('=const(') !== -1) {
+    return true;
+  }
+  return /^(AHT20_ADDR|MPU6050_|INA226_ADDR|CONFIG_REG|SHUNT_VOLTAGE_REG|BUS_VOLTAGE_REG|BMP280_ADDR)\b/.test(trimmed);
+};
+
+CodeGeneratorManager.organizeStructured = function(rawCode, workspace) {
   if (!rawCode || rawCode.trim() === '') {
-    return '';
+    return {
+      imports: [],
+      libraries: [],
+      setup: [],
+      loop: [],
+      importsCode: '',
+      librariesCode: '',
+      setupCode: '',
+      loopCode: '',
+      loopMode: 'none',
+      hasStaticConfig: false,
+      fullCode: ''
+    };
   }
 
   var hasButtonBlocks = rawCode.indexOf('flag_botao_') !== -1 ||
@@ -105,7 +127,11 @@ CodeGeneratorManager.wrapWithInfiniteLoop = function(rawCode, workspace) {
 
   var lines = rawCode.split('\n');
   var imports = [];
+  var uniqueImports = [];
+  var seenImports = {};
   var setup = [];
+  var libraryLines = [];
+  var setupOnlyLines = [];
   var actionCode = [];
   var loopCodeLines = [];
   var setupCodeLines = [];
@@ -150,12 +176,14 @@ CodeGeneratorManager.wrapWithInfiniteLoop = function(rawCode, workspace) {
     if (trimmedLine.startsWith('def ') || trimmedLine.startsWith('class ')) {
       inFunctionDef = true;
       setup.push(line);
+      libraryLines.push(line);
       continue;
     }
 
     if (inFunctionDef) {
       if (line.startsWith(' ') || line.startsWith('\t')) {
         setup.push(line);
+        libraryLines.push(line);
         continue;
       }
       inFunctionDef = false;
@@ -166,14 +194,27 @@ CodeGeneratorManager.wrapWithInfiniteLoop = function(rawCode, workspace) {
 
     if (trimmedLine.startsWith('import ') || trimmedLine.startsWith('from ')) {
       imports.push(line);
+      if (!seenImports[trimmedLine]) {
+        seenImports[trimmedLine] = true;
+        uniqueImports.push(trimmedLine);
+      }
     } else if (isTopLevelVariableDeclaration) {
       // Blockly declara variáveis usadas como `nome = None`. Essa declaração
       // pertence ao setup; se entrar no loop, apaga o valor em toda iteração.
       setup.push(line);
+      setupOnlyLines.push(line);
     } else if (BitdogLabConfig.SETUP_PATTERNS.isSetupLine(line)) {
       setup.push(line);
+      if (CodeGeneratorManager.isLibraryConstLine(line)) {
+        libraryLines.push(line);
+      } else {
+        setupOnlyLines.push(line);
+      }
     } else if (trimmedLine.startsWith('#')) {
       setup.push(line);
+      if (trimmedLine !== '# OLED compatibility helpers' && trimmedLine !== '# Fonte 3x5') {
+        setupOnlyLines.push(line);
+      }
     } else {
       actionCode.push(line);
     }
@@ -262,8 +303,16 @@ CodeGeneratorManager.wrapWithInfiniteLoop = function(rawCode, workspace) {
   }
   if (finalCode.indexOf('import time') === -1) {
     finalCode += 'import time\n';
+    if (!seenImports['import time']) {
+      seenImports['import time'] = true;
+      uniqueImports.push('import time');
+    }
   }
   finalCode += '\n';
+
+  var dedentedSetup = [];
+  var ledInitCode = '';
+  var hasOledCompat = false;
 
   if (setup.length > 0 || setupCodeLines.length > 0) {
     finalCode += '# Bloco de Setup\n';
@@ -276,45 +325,95 @@ CodeGeneratorManager.wrapWithInfiniteLoop = function(rawCode, workspace) {
         return Math.min(min, l.match(/^(\s*)/)[1].length);
       }, Infinity);
       if (minIndent === Infinity) minIndent = 0;
-      var dedentedSetup = setupCodeLines.map(function(l) { return l.substring(minIndent); });
+      dedentedSetup = setupCodeLines.map(function(l) { return l.substring(minIndent); });
       finalCode += dedentedSetup.join('\n') + '\n';
     }
     if (rawCode.indexOf('SSD1306_I2C(') !== -1) {
+      hasOledCompat = true;
       finalCode += CodeGeneratorManager.getOledCompatSetupCode();
     }
-    finalCode += BitdogLabConfig.LED_INIT.generateInitCode(rawCode);
+    ledInitCode = BitdogLabConfig.LED_INIT.generateInitCode(rawCode);
+    finalCode += ledInitCode;
     finalCode += '\n';
+  }
+
+  var structuredLibraries = libraryLines.slice();
+  if (hasOledCompat) {
+    var compatLines = CodeGeneratorManager.getOledCompatSetupCode().trimEnd().split('\n');
+    structuredLibraries = structuredLibraries.concat(compatLines);
+  }
+
+  var structuredSetup = setupOnlyLines.concat(dedentedSetup);
+  if (ledInitCode && ledInitCode.trim()) {
+    structuredSetup = structuredSetup.concat(
+      ledInitCode.trim().split('\n').filter(function(l) { return l.trim(); })
+    );
   }
 
   hasButtonBlocks = rawCode.indexOf('flag_botao_') !== -1 ||
                     rawCode.indexOf('.irq(trigger=') !== -1 ||
                     rawCode.indexOf('.value()') !== -1;
+
+  var structuredLoop = [];
+  var loopMode = 'none';
+  var hasStaticConfig = rawCode.indexOf(BitdogLabConfig.MARKERS.STATIC_CONFIG) !== -1;
+
+  function translateSection(text) {
+    if (!text) return '';
+    return Code.translateGeneratedCode ? Code.translateGeneratedCode(text) : text;
+  }
+
   if (loopCodeLines.length > 0) {
     finalCode += '# Loop de Sons\n';
     finalCode += loopCodeLines.join('\n') + '\n';
-    return CodeGeneratorManager.protectRobotArrowMission(finalCode);
+    finalCode = CodeGeneratorManager.protectRobotArrowMission(finalCode);
+    structuredLoop = loopCodeLines.slice();
+    loopMode = 'custom_loop';
+
+    return {
+      imports: uniqueImports,
+      libraries: structuredLibraries,
+      setup: structuredSetup,
+      loop: structuredLoop,
+      importsCode: translateSection(uniqueImports.join('\n')),
+      librariesCode: translateSection(structuredLibraries.join('\n')),
+      setupCode: translateSection(structuredSetup.join('\n')),
+      loopCode: translateSection(structuredLoop.join('\n')),
+      loopMode: loopMode,
+      hasStaticConfig: hasStaticConfig,
+      fullCode: finalCode
+    };
   }
 
-  var hasStaticConfig = rawCode.indexOf(BitdogLabConfig.MARKERS.STATIC_CONFIG) !== -1;
   if (hasStaticConfig && actionCode.length === 0) {
     finalCode += '# Configuração estática concluída - LEDs fixos\n';
+    loopMode = 'static_config';
   } else if (actionCode.length > 0) {
     var hasRepeatXTimes = actionCode.some(function(line) {
       return line.indexOf('for _rep in range(') !== -1 || line.indexOf('for _inner_rep in range(') !== -1;
     });
+    var isSequentialRobot = CodeGeneratorManager.isSequentialRobotMission(workspace);
 
-    if (CodeGeneratorManager.isSequentialRobotMission(workspace) ||
-        (hasRepeatXTimes && !hasButtonBlocks)) {
+    if (isSequentialRobot || (hasRepeatXTimes && !hasButtonBlocks)) {
       for (var j = 0; j < actionCode.length; j++) {
         finalCode += actionCode[j] + '\n';
       }
+      structuredLoop = actionCode.slice();
+      loopMode = isSequentialRobot ? 'sequential_robot' : 'finite_repeat';
     } else {
+      var delayCode = BitdogLabConfig.LOOP.getDelayCode();
       finalCode += '# Loop Principal\n';
       finalCode += 'while True:\n';
+      structuredLoop.push('while True:');
       for (var m = 0; m < actionCode.length; m++) {
         finalCode += '  ' + actionCode[m] + '\n';
+        structuredLoop.push('  ' + actionCode[m]);
       }
-      finalCode += BitdogLabConfig.LOOP.getDelayCode();
+      finalCode += delayCode;
+      if (delayCode && delayCode.trim()) {
+        structuredLoop.push(delayCode.replace(/\n$/, ''));
+      }
+      loopMode = 'while_true';
     }
   }
 
@@ -322,5 +421,22 @@ CodeGeneratorManager.wrapWithInfiniteLoop = function(rawCode, workspace) {
   if (Code.translateGeneratedCode) {
     finalCode = Code.translateGeneratedCode(finalCode);
   }
-  return finalCode;
+
+  return {
+    imports: uniqueImports,
+    libraries: structuredLibraries,
+    setup: structuredSetup,
+    loop: structuredLoop,
+    importsCode: translateSection(uniqueImports.join('\n')),
+    librariesCode: translateSection(structuredLibraries.join('\n')),
+    setupCode: translateSection(structuredSetup.join('\n')),
+    loopCode: translateSection(structuredLoop.join('\n')),
+    loopMode: loopMode,
+    hasStaticConfig: hasStaticConfig,
+    fullCode: finalCode
+  };
+};
+
+CodeGeneratorManager.wrapWithInfiniteLoop = function(rawCode, workspace) {
+  return CodeGeneratorManager.organizeStructured(rawCode, workspace).fullCode;
 };
