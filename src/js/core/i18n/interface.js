@@ -115,6 +115,9 @@ Code.refreshLanguageUI = function() {
     var lang = options[i].getAttribute('data-lang');
     options[i].classList.toggle('active', lang === Code.LANG);
   }
+  if (window.CodeExplainerPanel && typeof window.CodeExplainerPanel.refreshCopy === 'function') {
+    window.CodeExplainerPanel.refreshCopy();
+  }
 };
 
 Code.bindLanguageControls = function() {
