@@ -1,48 +1,4 @@
-/* Didactic code explainer button and four-section diagram modal. */
-
-.code-explainer-console-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .75rem;
-  margin-top: .85rem;
-  padding: .65rem .9rem;
-  border: 1px solid rgba(99, 102, 241, .35);
-  border-radius: .85rem;
-  background: linear-gradient(135deg, rgba(30, 41, 59, .92), rgba(49, 46, 129, .88));
-  color: #f8fafc;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, .22);
-}
-
-.code-explainer-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  padding: .55rem 1.05rem;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #38bdf8, #6366f1);
-  color: #fff;
-  cursor: pointer;
-  font: 800 .92rem/1.1 var(--font-secondary, sans-serif);
-  box-shadow: 0 6px 16px rgba(56, 189, 248, .28);
-  transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
-}
-
-.code-explainer-trigger:hover,
-.code-explainer-trigger:focus-visible {
-  transform: translateY(-1px);
-  filter: brightness(1.07);
-  box-shadow: 0 9px 20px rgba(56, 189, 248, .38);
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
-.code-explainer-console-hint {
-  margin: 0;
-  color: #cbd5e1;
-  font: 500 .86rem/1.35 var(--font-secondary, sans-serif);
-}
+/* Four-section didactic code explainer modal. */
 
 /* Modal overlay */
 .code-explainer-modal {

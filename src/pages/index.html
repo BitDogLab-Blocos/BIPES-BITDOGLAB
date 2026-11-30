@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="../styles/examples.css?ver=20261002infoAboveExamples1">
   <link rel="stylesheet" href="../styles/laboratory.css?ver=20260929title1">
   <link rel="stylesheet" href="../styles/oled-image-editor.css?ver=20261006oled2">
-  <link rel="stylesheet" href="../styles/code-explainer.css?ver=20261130explainer1">
+  <link rel="stylesheet" href="../styles/code-explainer.css?ver=20261130consoleBtn1">
   <link rel="stylesheet" href="../js/lib/codemirror/codemirror.css">
   <script src="../js/ui/visual-themes.js?ver=20260722b2"></script>
   <!-- Blockly core -->
@@ -517,13 +517,6 @@
         <div style="display:inline-block; vertical-align:top; ">
     <div id="term" class="xterm">
             </div>
-    <div class="code-explainer-console-bar">
-      <button id="openCodeExplainerButton" class="code-explainer-trigger" type="button">
-        <span aria-hidden="true">🔍</span>
-        <span class="code-explainer-trigger-text">Entender o código</span>
-      </button>
-      <p id="codeExplainerConsoleHint" class="code-explainer-console-hint">Veja seus blocos separados em 4 partes com explicações simples.</p>
-    </div>
         </div>
      </td>
      <td>
@@ -537,6 +530,9 @@
       <br>
       <br>
       <button onclick="term.write('\x1bc');  ">🧹 Limpar tela</button>
+      <br>
+      <br>
+      <button id="openCodeExplainerButton" type="button">🔍 <span class="code-explainer-trigger-text">Entender o código</span></button>
     </div>
 
     </td>
@@ -660,7 +656,7 @@
 <script src="../js/bootstrap/page.js?ver=20261006oledOrder1"></script>
 <script src="../js/core/examples/catalog.js?ver=20261006arrowExamples19"></script>
 <script src="../js/ui/examples-panel.js?ver=20261007arrowFocus1"></script>
-<script src="../js/ui/code-explainer-panel.js?ver=20261130explainer1"></script>
+<script src="../js/ui/code-explainer-panel.js?ver=20261130consoleBtn1"></script>
 <script src="../js/lib/plotly/plotly-basic-4.1.1.min.js"></script>
 <script src="../js/laboratory/plotly-charts.js?ver=20260929plotly6"></script>
 <script src="../js/ui/laboratory.js?ver=20260929savepng1"></script>

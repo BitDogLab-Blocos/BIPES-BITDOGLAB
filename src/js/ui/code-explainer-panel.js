@@ -259,7 +259,6 @@
   function updateHeaderCopy() {
     var copy = uiText();
     var trigger = document.getElementById('openCodeExplainerButton');
-    var hint = document.getElementById('codeExplainerConsoleHint');
     var modalTitle = document.getElementById('codeExplainerTitle');
     var badge = document.getElementById('codeExplainerBoardBadge');
     var toggleBtn = document.getElementById('toggleCodeExplainerNotes');
@@ -269,7 +268,6 @@
       var labelSpan = trigger.querySelector('.code-explainer-trigger-text');
       if (labelSpan) labelSpan.textContent = copy.triggerLabel;
     }
-    if (hint) hint.textContent = copy.triggerHint;
     if (modalTitle) modalTitle.textContent = copy.modalTitle;
     if (badge) {
       var version = (state.lastData && state.lastData.boardVersion) ||
