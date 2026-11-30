@@ -1,0 +1,514 @@
+/* Didactic code explainer button and four-section diagram modal. */
+
+.code-explainer-console-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: .85rem;
+  padding: .65rem .9rem;
+  border: 1px solid rgba(99, 102, 241, .35);
+  border-radius: .85rem;
+  background: linear-gradient(135deg, rgba(30, 41, 59, .92), rgba(49, 46, 129, .88));
+  color: #f8fafc;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, .22);
+}
+
+.code-explainer-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .55rem 1.05rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  color: #fff;
+  cursor: pointer;
+  font: 800 .92rem/1.1 var(--font-secondary, sans-serif);
+  box-shadow: 0 6px 16px rgba(56, 189, 248, .28);
+  transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+}
+
+.code-explainer-trigger:hover,
+.code-explainer-trigger:focus-visible {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow: 0 9px 20px rgba(56, 189, 248, .38);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.code-explainer-console-hint {
+  margin: 0;
+  color: #cbd5e1;
+  font: 500 .86rem/1.35 var(--font-secondary, sans-serif);
+}
+
+/* Modal overlay */
+.code-explainer-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, .74);
+  backdrop-filter: blur(4px);
+}
+
+.code-explainer-modal[hidden] {
+  display: none;
+}
+
+.code-explainer-dialog {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(72rem, 100%);
+  max-height: calc(100vh - 2rem);
+  border-radius: 1.25rem;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 28px 70px rgba(2, 6, 23, .45);
+  overflow: hidden;
+  font-family: var(--font-secondary, system-ui, -apple-system, sans-serif);
+}
+
+.code-explainer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  padding: 1rem 1.35rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+}
+
+.code-explainer-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+
+.code-explainer-title-group h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 1.18rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.code-explainer-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .22rem .6rem;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.code-explainer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+
+.code-explainer-toggle-notes {
+  padding: .42rem .8rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-size: .82rem;
+  font-weight: 700;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+.code-explainer-toggle-notes:hover,
+.code-explainer-toggle-notes:focus-visible {
+  border-color: #6366f1;
+  background: #eef2ff;
+  outline: none;
+}
+
+.code-explainer-close {
+  display: inline-grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #fff;
+  color: #334155;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.code-explainer-close:hover,
+.code-explainer-close:focus-visible {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
+  outline: none;
+}
+
+.code-explainer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 1.2rem 1.35rem 1.45rem;
+  background: #ffffff;
+}
+
+/* Empty & blocked states */
+.code-explainer-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .85rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.code-explainer-state-icon {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.code-explainer-state h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 1.15rem;
+}
+
+.code-explainer-state p {
+  margin: 0;
+  max-width: 36rem;
+  color: #475569;
+  font-size: .95rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.code-explainer-back-blocks {
+  padding: .55rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: #4f46e5;
+  color: #fff;
+  font-weight: 700;
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+.code-explainer-back-blocks:hover,
+.code-explainer-back-blocks:focus-visible {
+  background: #4338ca;
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+/* 3-row diagram layout matching Figure 4.4 */
+.ce-diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 1.4rem;
+  align-items: stretch;
+}
+
+.ce-center-stage {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+
+.ce-arrows-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(36rem, 84%);
+  height: 2.1rem;
+  align-items: center;
+  justify-items: center;
+}
+
+.ce-arrow-svg {
+  width: 1.35rem;
+  height: 2rem;
+  color: #334155;
+  overflow: visible;
+}
+
+.ce-blocks-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: min(44rem, 100%);
+  min-width: min(18rem, 100%);
+  padding: .75rem 1.1rem;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+.ce-blocks-label {
+  margin: 0 0 .45rem;
+  color: #64748b;
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.ce-blocks-preview-wrap {
+  max-width: 100%;
+  max-height: 13.5rem;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ce-blocks-img {
+  display: block;
+  max-width: 100%;
+  max-height: 12.75rem;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.ce-blocks-fallback {
+  margin: .35rem 0;
+  color: #475569;
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+/* Section cards */
+.ce-card {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--ce-border, #cbd5e1);
+  border-radius: .85rem;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .06);
+}
+
+.ce-card.is-empty {
+  opacity: .88;
+}
+
+.ce-card-blue {
+  --ce-border: #3b82f6;
+  --ce-head-bg: #dbeafe;
+  --ce-head-text: #1e3a8a;
+  --ce-num-bg: #2563eb;
+  --ce-notes-bg: #eff6ff;
+}
+
+.ce-card-amber {
+  --ce-border: #d97706;
+  --ce-head-bg: #fef3c7;
+  --ce-head-text: #78350f;
+  --ce-num-bg: #d97706;
+  --ce-notes-bg: #fffbeb;
+}
+
+.ce-card-green {
+  --ce-border: #65a30d;
+  --ce-head-bg: #ecfccb;
+  --ce-head-text: #365314;
+  --ce-num-bg: #4d7c0f;
+  --ce-notes-bg: #f7fee7;
+}
+
+.ce-card-red {
+  --ce-border: #dc2626;
+  --ce-head-bg: #fee2e2;
+  --ce-head-text: #7f1d1d;
+  --ce-num-bg: #dc2626;
+  --ce-notes-bg: #fef2f2;
+}
+
+.ce-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .55rem .85rem;
+  border-bottom: 1.5px solid var(--ce-border);
+  background: var(--ce-head-bg);
+  color: var(--ce-head-text);
+}
+
+.ce-card-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.ce-card-number {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: var(--ce-num-bg);
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ce-card-title {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.ce-expand-btn {
+  padding: .24rem .62rem;
+  border: 1px solid var(--ce-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .86);
+  color: var(--ce-head-text);
+  font-size: .74rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ce-expand-btn:hover,
+.ce-expand-btn:focus-visible {
+  background: #ffffff;
+  outline: 2px solid var(--ce-border);
+  outline-offset: 1px;
+}
+
+.ce-card-code-wrap {
+  flex: 1 1 auto;
+  max-height: 15.5rem;
+  overflow: auto;
+  padding: .75rem .9rem;
+  background: #ffffff;
+}
+
+.ce-card.is-expanded .ce-card-code-wrap {
+  max-height: 24rem;
+}
+
+.ce-code {
+  margin: 0;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+  font-size: .82rem;
+  line-height: 1.52;
+  color: #1e293b;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.ce-code-empty {
+  margin: 0;
+  color: #64748b;
+  font-size: .85rem;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+/* Lightweight Python syntax tokens */
+.ce-tok-keyword {
+  color: #7c3aed;
+  font-weight: 700;
+}
+
+.ce-tok-string {
+  color: #b45309;
+}
+
+.ce-tok-number {
+  color: #0369a1;
+}
+
+.ce-tok-comment {
+  color: #64748b;
+  font-style: italic;
+}
+
+.ce-tok-ellipsis {
+  color: #d97706;
+  font-weight: 800;
+}
+
+/* Didactic explanation strip inside each card */
+.ce-card-notes {
+  padding: .65rem .9rem .75rem;
+  border-top: 1px solid rgba(148, 163, 184, .28);
+  background: var(--ce-notes-bg);
+}
+
+.ce-diagram.is-notes-hidden .ce-card-notes {
+  display: none;
+}
+
+.ce-card-subtitle {
+  margin: 0 0 .4rem;
+  color: var(--ce-head-text);
+  font-size: .8rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.ce-notes-list {
+  margin: 0;
+  padding-left: 1.05rem;
+  color: #334155;
+  font-size: .8rem;
+  line-height: 1.42;
+}
+
+.ce-notes-list li + li {
+  margin-top: .22rem;
+}
+
+/* Responsive stacked layout for smaller screens */
+@media (max-width: 820px) {
+  .code-explainer-modal {
+    padding: .5rem;
+  }
+
+  .code-explainer-body {
+    padding: .9rem;
+  }
+
+  .ce-diagram {
+    grid-template-columns: 1fr;
+    gap: .9rem;
+  }
+
+  .ce-center-stage {
+    order: -1;
+  }
+
+  .ce-arrows-row {
+    display: none;
+  }
+}

@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="../styles/examples.css?ver=20261002infoAboveExamples1">
   <link rel="stylesheet" href="../styles/laboratory.css?ver=20260929title1">
   <link rel="stylesheet" href="../styles/oled-image-editor.css?ver=20261006oled2">
+  <link rel="stylesheet" href="../styles/code-explainer.css?ver=20261130explainer1">
   <link rel="stylesheet" href="../js/lib/codemirror/codemirror.css">
   <script src="../js/ui/visual-themes.js?ver=20260722b2"></script>
   <!-- Blockly core -->
@@ -516,6 +517,13 @@
         <div style="display:inline-block; vertical-align:top; ">
     <div id="term" class="xterm">
             </div>
+    <div class="code-explainer-console-bar">
+      <button id="openCodeExplainerButton" class="code-explainer-trigger" type="button">
+        <span aria-hidden="true">🔍</span>
+        <span class="code-explainer-trigger-text">Entender o código</span>
+      </button>
+      <p id="codeExplainerConsoleHint" class="code-explainer-console-hint">Veja seus blocos separados em 4 partes com explicações simples.</p>
+    </div>
         </div>
      </td>
      <td>
@@ -631,11 +639,28 @@
   </button>
 </div>
 
+<div id="codeExplainerModal" class="code-explainer-modal" role="dialog" aria-modal="true" aria-labelledby="codeExplainerTitle" hidden>
+  <section class="code-explainer-dialog">
+    <header class="code-explainer-header">
+      <div class="code-explainer-title-group">
+        <h2 id="codeExplainerTitle">Como seus blocos viram código MicroPython</h2>
+        <span id="codeExplainerBoardBadge" class="code-explainer-badge">BitDogLab V7</span>
+      </div>
+      <div class="code-explainer-header-actions">
+        <button id="toggleCodeExplainerNotes" class="code-explainer-toggle-notes" type="button" aria-pressed="true">Ocultar explicações</button>
+        <button id="closeCodeExplainerModal" class="code-explainer-close" type="button" aria-label="Fechar explicação do código">&times;</button>
+      </div>
+    </header>
+    <div id="codeExplainerBody" class="code-explainer-body"></div>
+  </section>
+</div>
+
 <script src="../js/bootstrap/onboarding.js?ver=20261012latinoware2"></script>
 <script src="../js/bootstrap/services.js?ver=20260809arch1"></script>
 <script src="../js/bootstrap/page.js?ver=20261006oledOrder1"></script>
 <script src="../js/core/examples/catalog.js?ver=20261006arrowExamples19"></script>
 <script src="../js/ui/examples-panel.js?ver=20261007arrowFocus1"></script>
+<script src="../js/ui/code-explainer-panel.js?ver=20261130explainer1"></script>
 <script src="../js/lib/plotly/plotly-basic-4.1.1.min.js"></script>
 <script src="../js/laboratory/plotly-charts.js?ver=20260929plotly6"></script>
 <script src="../js/ui/laboratory.js?ver=20260929savepng1"></script>
