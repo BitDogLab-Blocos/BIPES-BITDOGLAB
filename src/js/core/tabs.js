@@ -140,6 +140,9 @@ TabsManager.resizeContent = function() {
 TabsManager.deinitContent = function(_navigation) {
   switch (_navigation) {
     case 'blocks':
+      if (window.WorkspaceImageExport && typeof WorkspaceImageExport.cacheWorkspacePreview === 'function') {
+        WorkspaceImageExport.cacheWorkspacePreview(Code.workspace);
+      }
       Code.workspace.setVisible(false);
       Code.auto_mode = false;
       break;

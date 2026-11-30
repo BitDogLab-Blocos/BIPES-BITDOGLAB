@@ -330,9 +330,122 @@
     return result;
   }
 
+  var _cachedPreview = null;
+  var _pendingPreviewPromise = null;
+
+  function getWorkspaceSignature(workspace) {
+    if (!workspace || typeof workspace.getAllBlocks !== 'function') return '';
+    if (workspace.getAllBlocks(false).length === 0) return '';
+    try {
+      if (global.Blockly && global.Blockly.Xml &&
+          typeof global.Blockly.Xml.workspaceToDom === 'function' &&
+          typeof global.Blockly.Xml.domToText === 'function') {
+        return global.Blockly.Xml.domToText(global.Blockly.Xml.workspaceToDom(workspace));
+      }
+    } catch (error) {}
+    return workspace.getAllBlocks(false).map(function(block) {
+      return block.id + ':' + block.type;
+    }).join('|');
+  }
+
+  async function createSvgDataUrl(workspace, options) {
+    options = options || {};
+    var previewOptions = {
+      padding: options.padding == null ? 12 : options.padding
+    };
+    var svgResult = await createSvgBlob(workspace, previewOptions);
+    var dataUrl = await blobToDataUrl(svgResult.blob);
+    return {
+      dataUrl: dataUrl,
+      width: svgResult.width,
+      height: svgResult.height,
+      bounds: svgResult.bounds
+    };
+  }
+
+  function cacheWorkspacePreview(workspace, options) {
+    var signature = getWorkspaceSignature(workspace);
+    if (!signature) {
+      _cachedPreview = null;
+      _pendingPreviewPromise = null;
+      return Promise.resolve(null);
+    }
+
+    if (_cachedPreview && _cachedPreview.signature === signature) {
+      return Promise.resolve(_cachedPreview);
+    }
+
+    // createSvgBlob reads getBBox() and computed styles synchronously before the
+    // first await, so calling this right before workspace.setVisible(false)
+    // captures the blocks accurately while keeping tab switching instant.
+    var capturePromise = createSvgDataUrl(workspace, options)
+      .then(function(result) {
+        _cachedPreview = {
+          signature: signature,
+          dataUrl: result.dataUrl,
+          width: result.width,
+          height: result.height
+        };
+        return _cachedPreview;
+      })
+      .catch(function() {
+        return null;
+      })
+      .finally(function() {
+        if (_pendingPreviewPromise === capturePromise) {
+          _pendingPreviewPromise = null;
+        }
+      });
+
+    _pendingPreviewPromise = capturePromise;
+    return capturePromise;
+  }
+
+  function getCachedPreview(workspace) {
+    if (!_cachedPreview) return null;
+    if (!workspace) return _cachedPreview;
+    var signature = getWorkspaceSignature(workspace);
+    if (!signature) return null;
+    return _cachedPreview.signature === signature ? _cachedPreview : null;
+  }
+
+  async function getPreviewDataUrl(workspace, options) {
+    if (_pendingPreviewPromise) {
+      await _pendingPreviewPromise;
+    }
+
+    var cached = getCachedPreview(workspace);
+    if (cached) {
+      return cached;
+    }
+
+    var signature = getWorkspaceSignature(workspace);
+    if (!signature) {
+      _cachedPreview = null;
+      return null;
+    }
+
+    try {
+      var fresh = await createSvgDataUrl(workspace, options);
+      _cachedPreview = {
+        signature: signature,
+        dataUrl: fresh.dataUrl,
+        width: fresh.width,
+        height: fresh.height
+      };
+      return _cachedPreview;
+    } catch (error) {
+      return _cachedPreview;
+    }
+  }
+
   global.WorkspaceImageExport = {
     createSvgBlob: createSvgBlob,
+    createSvgDataUrl: createSvgDataUrl,
     createPngBlob: createPngBlob,
+    cacheWorkspacePreview: cacheWorkspacePreview,
+    getCachedPreview: getCachedPreview,
+    getPreviewDataUrl: getPreviewDataUrl,
     save: save,
     download: save,
     Error: WorkspaceImageExportError
