@@ -128,7 +128,15 @@ var APP_MESSAGES = {
     arrowModeIntroTitle: '🤖 Programação em Tapetes',
     arrowModeIntroDescription: 'Este modo foi desenvolvido para tapetes didáticos. Na Missão Lua, o robô sai de um ponto e chega a outro, desviando de obstáculos.',
     arrowModeIntroStart: 'Começar',
-    arrowModeIntroImageAlt: 'Exemplo da Missão Lua com um rover e setas sobre o tapete'
+    arrowModeIntroImageAlt: 'Exemplo da Missão Lua com um rover e setas sobre o tapete',
+    functionPlotterNoticeTitleV7: 'Controles do Visualizador (BitDogLab V7)',
+    functionPlotterNoticeTitleV6: 'Controles do Visualizador (BitDogLab V6)',
+    functionPlotterJoystick: 'Joystick: cima/baixo escolhe a função no menu; no gráfico, cima/baixo ajusta o zoom e esquerda/direita desloca o eixo X.',
+    functionPlotterButtonA: 'A (vermelho): aumenta o valor do parâmetro.',
+    functionPlotterButtonB: 'B (azul): diminui o valor do parâmetro.',
+    functionPlotterButtonCV7: 'C: confirma a função, avança os parâmetros, mostra vértice/raízes (quadrática) e volta ao menu.',
+    functionPlotterButtonJoyV6: 'Clique do Joystick (pressionar o analógico): na V6 substitui o botão C — confirma a função, avança os parâmetros, mostra vértice/raízes (quadrática) e volta ao menu.',
+    functionPlotterSoloNote: 'Este bloco funciona sozinho — não adicione outros blocos na área de trabalho.'
   },
   'en': {
     latinowareNoticeTitle: 'Latinoware materials',
@@ -247,7 +255,15 @@ var APP_MESSAGES = {
     arrowModeIntroTitle: '🤖 Programming with Mats',
     arrowModeIntroDescription: 'This mode was designed for educational mats. In Moon Mission, the robot travels from one point to another while avoiding obstacles.',
     arrowModeIntroStart: 'Start',
-    arrowModeIntroImageAlt: 'Moon Mission example with a rover and arrows on the mat'
+    arrowModeIntroImageAlt: 'Moon Mission example with a rover and arrows on the mat',
+    functionPlotterNoticeTitleV7: 'Plotter controls (BitDogLab V7)',
+    functionPlotterNoticeTitleV6: 'Plotter controls (BitDogLab V6)',
+    functionPlotterJoystick: 'Joystick: up/down picks a function in the menu; on the graph, up/down zooms and left/right pans along X.',
+    functionPlotterButtonA: 'A (red): increases the current parameter.',
+    functionPlotterButtonB: 'B (blue): decreases the current parameter.',
+    functionPlotterButtonCV7: 'C: confirms the function, moves to the next parameter, shows vertex/roots (quadratic), and returns to the menu.',
+    functionPlotterButtonJoyV6: 'Joystick click (press the stick): replaces button C on V6 — confirms the function, moves to the next parameter, shows vertex/roots (quadratic), and returns to the menu.',
+    functionPlotterSoloNote: 'This block runs by itself — do not add other blocks to the workspace.'
   }
 };
 

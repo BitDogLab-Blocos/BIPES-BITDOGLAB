@@ -10,6 +10,7 @@
     'mostrar_emoji',
     'display_texto',
     'display_mostrar_imagem',
+    'display_visualizador_funcoes',
     'tocar_nota',
     'parar_piano',
     'joystick_controlar_led',

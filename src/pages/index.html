@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicons/bitdog-logo.jpg">
   <meta name="theme-color" content="#2980b9">
 
-  <link rel="stylesheet" href="../styles/main.css?ver=20261020servoGuide1">
+  <link rel="stylesheet" href="../styles/main.css?ver=20261204plotter1">
   <link rel="stylesheet" href="../styles/visual-themes.css?ver=20260722b2">
   <link rel="stylesheet" href="../../device-file-manager/device-files.css?ver=20260718a8">
   <link rel="stylesheet" href="../styles/libs.css">
@@ -44,7 +44,7 @@
   <script src="../js/config/profiles/v7.js?ver=20261020mpu100k1"></script>
   <script src="../js/config/profiles/v6.js?ver=20261014robotMpuInverted1"></script>
   <script src="../js/config/robot-feedback.js?ver=20261007feedbackTiming1"></script>
-  <script src="../js/core/language.js?ver=20261020sensorsLab1"></script>
+  <script src="../js/core/language.js?ver=20261204plotter1"></script>
   <script src="../js/core/ldr-settings.js?ver=20260821ldr1"></script>
   <script src="../js/core/oled-images.js?ver=20261006oled2"></script>
   <script src="../js/core/tabs.js?ver=20261130svgCache1"></script>
@@ -54,12 +54,12 @@
   <script src="../js/core/codegen/auto-generation.js?ver=20260809arch1"></script>
   <script src="../js/core/codegen/index.js?ver=20261130structured1"></script>
   <script src="../js/core/workspace/lifecycle.js?ver=20261007arrowFocus2"></script>
-  <script src="../js/core/workspace/toolbox.js?ver=20261007arrowFocus1"></script>
+  <script src="../js/core/workspace/toolbox.js?ver=20261204plotter1"></script>
   <script src="../js/core/workspace/projects.js?ver=20261020sensorsLab1"></script>
-  <script src="../js/core/workspace/hints.js?ver=20261020servoGuide2"></script>
+  <script src="../js/core/workspace/hints.js?ver=20261204plotter1"></script>
   <script src="../js/core/workspace/index.js?ver=20261019ldrGuide1"></script>
   <script src="../js/core/workspace/image-export.js?ver=20261130svgCache1"></script>
-  <script src="../js/core/app.js?ver=20260929robotLedLegend1"></script>
+  <script src="../js/core/app.js?ver=20261204plotter1"></script>
   <script src="../js/communication/i2c_scanner.js?ver=20261003usbRecovery1"></script>
   <script src="../js/communication/webserial.js?ver=20261003usbRecovery1"></script>
   <script src="../js/communication/channel.js?ver=20261003usbRecovery1"></script>
@@ -83,6 +83,7 @@
   <script src="../js/blocks/definitions/sound.js?ver=20260716b1"></script>
   <script src="../js/blocks/definitions/display.js?ver=20260716b1"></script>
   <script src="../js/blocks/definitions/display-image.js?ver=20261006oled2"></script>
+  <script src="../js/blocks/definitions/display-function-plotter.js?ver=20261204plotter1"></script>
   <script src="../js/blocks/definitions/input.js?ver=20260612a1"></script>
   <script src="../js/blocks/definitions/joystick.js?ver=20260716b1"></script>
   <script src="../js/blocks/definitions/sensor.js?ver=20260612a1"></script>
@@ -96,10 +97,10 @@
   <script src="../js/blocks/definitions/save_data.js?ver=20260930saveDataDays1"></script>
   <script src="../js/blocks/definitions/robot.js?ver=20261003robotButtons1"></script>
   <script src="../js/blocks/definitions/robot-feedback.js?ver=20261005robotFeedback3"></script>
-  <script src="../js/blocks/definitions/index.js?ver=20261006oled2"></script>
-  <script src="../js/blocks/contracts/registry.js?ver=20261019boardLed1"></script>
+  <script src="../js/blocks/definitions/index.js?ver=20261204plotter1"></script>
+  <script src="../js/blocks/contracts/registry.js?ver=20261204plotter1"></script>
   <script src="../js/blocks/contracts/external_resources.js?ver=20260829mpu4"></script>
-  <script src="../js/blocks/contracts/validator.js?ver=20261006oled2"></script>
+  <script src="../js/blocks/contracts/validator.js?ver=20261204plotter1"></script>
   <script src="../js/ui/block_warning_ui.js?ver=20260820ldr1"></script>
   <script src="../js/blocks/sensor_libs.js?ver=20261020mpuDisplay1"></script>
   <script src="../js/blocks/generators/i2c_policy.js?ver=20261020mpu100k1"></script>
@@ -111,6 +112,7 @@
   <script src="../js/blocks/generators/matrix.js?ver=20260604a1"></script>
   <script src="../js/blocks/generators/display.js?ver=20260831i2cmod1"></script>
   <script src="../js/blocks/generators/display-image.js?ver=20261006oled2"></script>
+  <script src="../js/blocks/generators/display-function-plotter.js?ver=20261204plotter1"></script>
   <script src="../js/blocks/generators/sound.js?ver=20260612a1"></script>
   <script src="../js/blocks/generators/input.js?ver=20260612a2"></script>
   <script src="../js/blocks/generators/joystick.js?ver=20260612a1"></script>
@@ -468,6 +470,33 @@
           <span class="robot-button-badge is-blue" aria-hidden="true">B</span>
           <span data-i18n="app.robotButtonB">B (azul): desliga os motores e cancela a missão.</span>
         </div>
+      </aside>
+    </div>
+    <div id="functionPlotterWorkspaceNotice" class="function-plotter-workspace-notice" hidden>
+      <aside id="functionPlotterNotice" class="function-plotter-notice" role="note" data-board-version="v7" aria-label="Controles do Visualizador (BitDogLab V7)">
+        <strong class="function-plotter-v7-only" data-i18n="app.functionPlotterNoticeTitleV7">Controles do Visualizador (BitDogLab V7)</strong>
+        <strong class="function-plotter-v6-only" data-i18n="app.functionPlotterNoticeTitleV6">Controles do Visualizador (BitDogLab V6)</strong>
+        <div class="robot-led-legend-row">
+          <span class="function-plotter-badge is-slate" aria-hidden="true">🕹</span>
+          <span data-i18n="app.functionPlotterJoystick">Joystick: cima/baixo escolhe a função no menu; no gráfico, cima/baixo ajusta o zoom e esquerda/direita desloca o eixo X.</span>
+        </div>
+        <div class="robot-led-legend-row">
+          <span class="function-plotter-badge is-red" aria-hidden="true">A</span>
+          <span data-i18n="app.functionPlotterButtonA">A (vermelho): aumenta o valor do parâmetro.</span>
+        </div>
+        <div class="robot-led-legend-row">
+          <span class="function-plotter-badge is-blue" aria-hidden="true">B</span>
+          <span data-i18n="app.functionPlotterButtonB">B (azul): diminui o valor do parâmetro.</span>
+        </div>
+        <div class="robot-led-legend-row function-plotter-v7-only">
+          <span class="function-plotter-badge is-green" aria-hidden="true">C</span>
+          <span data-i18n="app.functionPlotterButtonCV7">C: confirma a função, avança os parâmetros, mostra vértice/raízes (quadrática) e volta ao menu.</span>
+        </div>
+        <div class="robot-led-legend-row function-plotter-v6-only">
+          <span class="function-plotter-badge is-teal" aria-hidden="true">JOY</span>
+          <span data-i18n="app.functionPlotterButtonJoyV6">Clique do Joystick (pressionar o analógico): na V6 substitui o botão C — confirma a função, avança os parâmetros, mostra vértice/raízes (quadrática) e volta ao menu.</span>
+        </div>
+        <small class="function-plotter-solo-note" data-i18n="app.functionPlotterSoloNote">Este bloco funciona sozinho — não adicione outros blocos na área de trabalho.</small>
       </aside>
     </div>
   <button

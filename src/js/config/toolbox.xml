@@ -361,6 +361,7 @@
     <block type="display_limpar_linha"></block>
     <block type="display_limpar"></block>
     <block type="display_mostrar_imagem"></block>
+    <block type="display_visualizador_funcoes"></block>
   </category>
   <category name="🕹️ Joystick" colour="#1565c0">
     <block type="joystick_controlar_led"></block>

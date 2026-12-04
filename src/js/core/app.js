@@ -17,6 +17,9 @@ AppBootstrap.applyDeviceProfile = function(device) {
   if (window.WorkspaceManager && WorkspaceManager.updateRobotLedLegend) {
     WorkspaceManager.updateRobotLedLegend(localStorage.getItem('bitdoglab_project') || 'basico');
   }
+  if (window.WorkspaceManager && WorkspaceManager.updateFunctionPlotterNotice) {
+    WorkspaceManager.updateFunctionPlotterNotice();
+  }
   return true;
 };
 

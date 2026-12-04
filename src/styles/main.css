@@ -1582,6 +1582,76 @@ body.bitdoglab-external-project-warning-open {
   display: none;
 }
 
+/* Compact controls notice for the Math Function Plotter block (V6 and V7). */
+.function-plotter-workspace-notice {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 30;
+  box-sizing: border-box;
+  width: min(330px, calc(100vw - 28px));
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+.function-plotter-workspace-notice[hidden] {
+  display: none;
+}
+
+.function-plotter-notice {
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #243247;
+  box-shadow: 0 4px 14px rgba(24, 38, 61, 0.18);
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.function-plotter-notice > strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.92rem;
+}
+
+.function-plotter-badge {
+  display: inline-flex;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.function-plotter-badge.is-red { background: #dc2626; }
+.function-plotter-badge.is-blue { background: #2563eb; }
+.function-plotter-badge.is-green { background: #16a34a; }
+.function-plotter-badge.is-slate { background: #475569; font-size: 0.78rem; }
+.function-plotter-badge.is-teal { background: #0f766e; font-size: 0.6rem; }
+
+.function-plotter-notice[data-board-version="v6"] .function-plotter-v7-only {
+  display: none;
+}
+
+.function-plotter-notice:not([data-board-version="v6"]) .function-plotter-v6-only {
+  display: none;
+}
+
+.function-plotter-solo-note {
+  display: block;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #e2e8f0;
+  color: #475569;
+}
+
 .project-hardware-notice-copy {
   display: flex;
   min-width: 0;

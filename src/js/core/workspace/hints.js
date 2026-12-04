@@ -1853,8 +1853,18 @@ WorkspaceManager.bindWorkspaceHints = function() {
   WorkspaceManager.bindLdrCategoryHint();
   WorkspaceManager.bindDistanceSensorCategoryHint();
   WorkspaceManager.bindMpu6050CategoryHint();
+  if (WorkspaceManager.updateFunctionPlotterNotice) {
+    WorkspaceManager.updateFunctionPlotterNotice(Code.workspace);
+  }
 
   Code.workspace.addChangeListener(function(event) {
+    if (WorkspaceManager.updateFunctionPlotterNotice &&
+        (event.type === Blockly.Events.BLOCK_CREATE ||
+         event.type === Blockly.Events.BLOCK_DELETE ||
+         event.type === Blockly.Events.BLOCK_CHANGE ||
+         event.type === Blockly.Events.FINISHED_LOADING)) {
+      WorkspaceManager.updateFunctionPlotterNotice(Code.workspace);
+    }
     if (event.type === Blockly.Events.BLOCK_CREATE) {
       var block = Code.workspace.getBlockById(event.blockId);
       if (!block) return;

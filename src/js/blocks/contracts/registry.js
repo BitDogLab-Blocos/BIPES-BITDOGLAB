@@ -126,6 +126,15 @@
   MESSAGES.en.arrowFeedbackNeedsMission = 'This emoji only works in an arrow mission. Connect it to the sequence that starts with the 🚩 Start block.';
   MESSAGES.en.arrowFeedbackNeedsProject = 'This emoji is exclusive to the Mobile Robot — Arrows project. Select that project to use it.';
 
+  MESSAGES['pt-br'].functionPlotterDuplicate = 'Use apenas um bloco Visualizador de funções matemáticas no programa.';
+  MESSAGES['pt-br'].functionPlotterMustRunAlone = 'O Visualizador de funções matemáticas precisa rodar sozinho. Remova os outros blocos do programa.';
+  MESSAGES['pt-br'].functionPlotterInvalidDisplayType = 'Escolha um tipo de display válido no Visualizador de funções matemáticas.';
+  MESSAGES['pt-br'].functionPlotterInvalidStep = 'Escolha um passo de ajuste válido (0.1, 0.5 ou 1).';
+  MESSAGES.en.functionPlotterDuplicate = 'Use only one Math function plotter block in the program.';
+  MESSAGES.en.functionPlotterMustRunAlone = 'The Math function plotter must run alone. Remove the other blocks from the program.';
+  MESSAGES.en.functionPlotterInvalidDisplayType = 'Choose a valid display type in the Math function plotter.';
+  MESSAGES.en.functionPlotterInvalidStep = 'Choose a valid adjustment step (0.1, 0.5, or 1).';
+
   var Domains = Code.BlockTypeDomains;
   var MATRIX_OPTION_COMMANDS = Domains ? Domains.get('MATRIX_OPTION_COMMANDS') : [];
   var MATRIX_COMMANDS = Domains ? Domains.get('MATRIX_COMMANDS') : [];
@@ -218,6 +227,9 @@
       kind: 'value'
     },
     mpu6050_bolinha_display: {
+      kind: 'statement'
+    },
+    display_visualizador_funcoes: {
       kind: 'statement'
     },
     external_contact_prepare: {

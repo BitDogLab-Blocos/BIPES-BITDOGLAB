@@ -523,6 +523,51 @@
     });
   }
 
+  function validateFunctionPlotterRules(blocks, warnings) {
+    var plotterBlocks = [];
+    var otherBlocks = [];
+
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (!block) continue;
+      if (block.isShadow && block.isShadow()) continue;
+      if (block.type === 'display_visualizador_funcoes') {
+        plotterBlocks.push(block);
+      } else {
+        otherBlocks.push(block);
+      }
+    }
+
+    if (plotterBlocks.length === 0) return;
+
+    for (var j = 0; j < plotterBlocks.length; j++) {
+      var plotter = plotterBlocks[j];
+      if (plotter.getFieldValue) {
+        if (['SMALL', 'LARGE'].indexOf(plotter.getFieldValue('DISPLAY_TYPE')) === -1) {
+          addWarning(warnings, plotter, msg('functionPlotterInvalidDisplayType'));
+        }
+        if (['0.1', '0.5', '1'].indexOf(plotter.getFieldValue('PASSO')) === -1) {
+          addWarning(warnings, plotter, msg('functionPlotterInvalidStep'));
+        }
+      }
+    }
+
+    if (plotterBlocks.length > 1) {
+      for (var d = 0; d < plotterBlocks.length; d++) {
+        addWarning(warnings, plotterBlocks[d], msg('functionPlotterDuplicate'));
+      }
+    }
+
+    if (otherBlocks.length > 0) {
+      for (var p = 0; p < plotterBlocks.length; p++) {
+        addWarning(warnings, plotterBlocks[p], msg('functionPlotterMustRunAlone'));
+      }
+      for (var o = 0; o < otherBlocks.length; o++) {
+        addWarning(warnings, otherBlocks[o], msg('functionPlotterMustRunAlone'));
+      }
+    }
+  }
+
   function validateServoOledV7PinConflicts(blocks, warnings) {
     var config = global.BitdogLabConfig;
     if (!config || !config.PINS || !config.EXTERNAL || !config.EXTERNAL.DIG_PINS) return;
@@ -1189,6 +1234,7 @@
     validateContainers(blocks, warnings);
     validateDisplayTypeConflicts(blocks, warnings);
     validateOledImages(blocks, warnings);
+    validateFunctionPlotterRules(blocks, warnings);
     validateServoRules(blocks, warnings);
     validateServoOledV7PinConflicts(blocks, warnings);
     validateDht11V7PinConflicts(blocks, warnings);
