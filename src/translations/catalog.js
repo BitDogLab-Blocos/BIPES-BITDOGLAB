@@ -520,6 +520,7 @@ var CUSTOM_OVERRIDES = {
     '🔢 Números na Matriz': '🔢 Matrix Numbers',
     '😊 Emojis na Matriz': '😊 Matrix Emojis',
     '🎼 Notas Musicais': '🎼 Musical Notes',
+    '🎄 Sons de Natal': '🎄 Christmas Sounds',
     '🎹 Controle Piano': '🎹 Piano Controls',
     '🎹 Piano interativo': '🎹 Interactive Piano',
     '♩ Temporização': '♩ Timing',

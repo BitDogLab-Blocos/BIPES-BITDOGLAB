@@ -327,7 +327,7 @@
     <block type="nota_si"></block>
   </category>
 
-  <!-- FORA DE ÉPOCA — descomentar em dezembro
+  <!-- 13. SONS DE NATAL -->
   <category name="🎄 Sons de Natal" colour="#c0392b">
     <block type="natal_jingle_bells"></block>
     <block type="natal_noite_feliz"></block>
@@ -335,7 +335,6 @@
     <block type="natal_noel"></block>
     <block type="natal_o_vinde"></block>
   </category>
-  -->
 
   <!-- 14. BOTÕES -->
   <category name="🎮 Botões" colour="#ee5a24">
