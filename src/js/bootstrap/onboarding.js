@@ -33,7 +33,8 @@
   }
 
   function initializeOnboarding() {
-    initializeLatinowareNotice();
+    // FORA DE ÉPOCA — Material da Latinoware:
+    // initializeLatinowareNotice();
     var startBtn = document.getElementById('startAdventureBtn');
     var welcomeMsg = document.getElementById('welcome-message');
     var partnershipNotice = document.getElementById('partnership-notice');
