@@ -161,6 +161,7 @@
   box-shadow: inset 0 0 20px rgba(0, 0, 0, .16);
 }
 
+.visual-theme-option[data-theme="christmas"] .visual-theme-preview { background-image: url(../assets/images/themes/christmas.svg); background-position: 94% 68%; }
 .visual-theme-option[data-theme="default"] .visual-theme-preview {
   background-color: #1e2749;
   background-image: radial-gradient(circle at 30% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 72% 60%, #fff 0 1px, transparent 2px), linear-gradient(145deg, #1e2749, #4b2e83);
@@ -230,6 +231,21 @@
 }
 
 /* Theme tokens. The default theme intentionally keeps the existing styles. */
+html[data-visual-theme="christmas"] {
+  --visual-background: #0d3121;
+  --visual-image: url(../assets/images/themes/christmas.svg);
+  --visual-topbar: linear-gradient(100deg, #103c26, #8f1d27 52%, #144a31);
+  --visual-accent: #c82333;
+  --visual-terminal: linear-gradient(145deg, #103825, #47141b);
+  --visual-terminal-border: #f4c95d;
+  --visual-terminal-shadow: 0 12px 30px rgba(8, 28, 18, .52), 0 0 24px rgba(244, 201, 93, .26);
+  --visual-button: linear-gradient(135deg, #b81d2a, #1d6f42);
+  --visual-button-radius: 12px;
+  --visual-button-clip: none;
+  --visual-before: "🎄";
+  --visual-after: "🎁";
+}
+
 html[data-visual-theme="space"] {
   --visual-background: #080c2d;
   --visual-image: url(../assets/images/themes/space.svg);
@@ -334,6 +350,22 @@ html:not([data-visual-theme="default"]) #content_console {
 }
 
 /* Keep illustrated themes calm enough for blocks to remain the main focus. */
+html[data-visual-theme="christmas"] .top-menu {
+  border-bottom-color: #f4c95d;
+}
+
+html[data-visual-theme="christmas"] .tabon,
+html[data-visual-theme="christmas"] .tabs > div.on {
+  border-color: #f4c95d;
+  background: #c82333;
+  box-shadow: 0 0 0 1px rgba(244, 201, 93, .72), 0 2px 6px rgba(0, 0, 0, .26);
+}
+
+html[data-visual-theme="christmas"] .blocklySvg,
+html[data-visual-theme="christmas"] #content_console {
+  background-image: linear-gradient(rgba(10, 32, 21, .34), rgba(28, 12, 16, .42)), var(--visual-image) !important;
+}
+
 html[data-visual-theme="space"] .blocklySvg,
 html[data-visual-theme="space"] #content_console {
   background-image: linear-gradient(rgba(7, 11, 40, .48), rgba(7, 11, 40, .58)), var(--visual-image) !important;

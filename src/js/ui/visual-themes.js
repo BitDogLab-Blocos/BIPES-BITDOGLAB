@@ -3,11 +3,26 @@
 
   var STORAGE_KEY = 'bitdoglab_visual_theme';
   var SOLID_COLOR_KEY = 'bitdoglab_visual_solid_color';
-  var DEFAULT_THEME = 'default';
+  var DEFAULT_THEME = 'christmas';
   var DEFAULT_SOLID_COLOR = '#34495e';
   var SOLID_COLORS = ['#34495e', '#315a78', '#3f6652', '#55466e', '#704d5c', '#75684f'];
 
   var THEMES = {
+    christmas: {
+      color: '#144a31',
+      copy: {
+        'pt-br': { name: 'Natal', description: 'Verde pinheiro, vermelho, dourado e luzes festivas.' },
+        en: { name: 'Christmas', description: 'Pine green, crimson, gold and festive lights.' }
+      },
+      terminal: {
+        foreground: '#fff8e7', background: '#0f2a1d', cursor: '#f4c95d',
+        black: '#11261b', red: '#ff7b82', green: '#7ce3a6', yellow: '#f7d574',
+        blue: '#8cc9ff', magenta: '#e3a6df', cyan: '#8ce8dc', white: '#fff8eb',
+        brightBlack: '#5f7d6d', brightRed: '#ffa4a9', brightGreen: '#a8f0c5',
+        brightYellow: '#ffe9a8', brightBlue: '#b8dfff', brightMagenta: '#f1c7ee',
+        brightCyan: '#baf5ed', brightWhite: '#ffffff'
+      }
+    },
     default: {
       color: '#2980b9',
       copy: {

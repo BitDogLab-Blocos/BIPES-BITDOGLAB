@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="xmasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d3121"/>
+      <stop offset=".55" stop-color="#144a31"/>
+      <stop offset="1" stop-color="#2e131a"/>
+    </linearGradient>
+    <radialGradient id="warmGlow" cx=".78" cy=".42" r=".52">
+      <stop offset="0" stop-color="#f7c95c" stop-opacity=".22"/>
+      <stop offset=".6" stop-color="#c92a35" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#0d3121" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="leftGlow" cx=".16" cy=".25" r=".42">
+      <stop offset="0" stop-color="#2f855a" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#0d3121" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#27794e"/>
+      <stop offset="1" stop-color="#0f3c26"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0ad"/>
+      <stop offset=".55" stop-color="#f4c95d"/>
+      <stop offset="1" stop-color="#c78d24"/>
+    </linearGradient>
+    <linearGradient id="crimson" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e03a45"/>
+      <stop offset="1" stop-color="#8b1420"/>
+    </linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="16"/></filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#xmasBg)"/>
+  <rect width="1600" height="900" fill="url(#warmGlow)"/>
+  <rect width="1600" height="900" fill="url(#leftGlow)"/>
+
+  <!-- Subtle warm bokeh accents (no snow) -->
+  <g filter="url(#soft)" opacity=".18">
+    <circle cx="240" cy="210" r="46" fill="#f7c95c"/>
+    <circle cx="520" cy="145" r="34" fill="#e03a45"/>
+    <circle cx="960" cy="180" r="42" fill="#f7c95c"/>
+    <circle cx="1180" cy="290" r="56" fill="#f7c95c"/>
+    <circle cx="1440" cy="220" r="48" fill="#e03a45"/>
+  </g>
+
+  <!-- Subtle top golden fairy-light garlands (visible right below the topbar) -->
+  <g fill="none" stroke="#1e5c3d" stroke-width="4" opacity=".68">
+    <path d="M-20 82 Q260 155 560 88 T1120 92 T1620 80"/>
+    <path d="M-20 65 Q380 128 780 74 T1620 105"/>
+  </g>
+  <g filter="url(#glow)" opacity=".85">
+    <circle cx="95" cy="110" r="5.5" fill="#fff0ad"/>
+    <circle cx="215" cy="126" r="5" fill="#ff6b6b"/>
+    <circle cx="345" cy="122" r="5.5" fill="#f4c95d"/>
+    <circle cx="465" cy="104" r="4.8" fill="#6ee7a8"/>
+    <circle cx="620" cy="86" r="5" fill="#fff0ad"/>
+    <circle cx="760" cy="75" r="5" fill="#ff6b6b"/>
+    <circle cx="910" cy="90" r="5.5" fill="#f4c95d"/>
+    <circle cx="1055" cy="97" r="4.8" fill="#fff0ad"/>
+    <circle cx="1210" cy="100" r="5.5" fill="#ff6b6b"/>
+    <circle cx="1365" cy="102" r="5.5" fill="#f4c95d"/>
+    <circle cx="1495" cy="95" r="5" fill="#6ee7a8"/>
+  </g>
+
+  <!-- Gentle evergreen floor waves -->
+  <path d="M0 785 Q340 725 740 775 T1600 735 V900 H0Z" fill="#0d3523" opacity=".88"/>
+  <path d="M0 835 Q420 795 900 830 T1600 800 V900 H0Z" fill="#092619" opacity=".94"/>
+
+  <!-- Subtle distant pine silhouettes -->
+  <g fill="#0f3c27" opacity=".45">
+    <polygon points="1040,765 1105,610 1170,765"/>
+    <polygon points="1135,775 1190,645 1245,775"/>
+    <polygon points="145,795 200,665 255,795"/>
+  </g>
+
+  <!-- Minimalist stylized Christmas tree on the right -->
+  <g transform="translate(1360 325)">
+    <rect x="-20" y="390" width="40" height="72" rx="6" fill="#4f2d1f"/>
+    <polygon points="0,120 -150,400 150,400" fill="url(#pine)"/>
+    <polygon points="0,55 -122,295 122,295" fill="url(#pine)"/>
+    <polygon points="0,0 -88,190 88,190" fill="url(#pine)"/>
+
+    <!-- Golden garland curves -->
+    <g fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round" opacity=".85">
+      <path d="M-54 135 Q0 168 58 142"/>
+      <path d="M-86 238 Q0 278 90 245"/>
+      <path d="M-118 345 Q0 390 122 350"/>
+    </g>
+
+    <!-- Ornaments -->
+    <circle cx="-36" cy="112" r="10" fill="url(#crimson)"/>
+    <circle cx="34" cy="162" r="9" fill="url(#gold)"/>
+    <circle cx="-62" cy="218" r="11" fill="url(#gold)"/>
+    <circle cx="14" cy="214" r="11" fill="url(#crimson)"/>
+    <circle cx="64" cy="264" r="10" fill="url(#crimson)"/>
+    <circle cx="-84" cy="322" r="12" fill="url(#crimson)"/>
+    <circle cx="-12" cy="316" r="11" fill="url(#gold)"/>
+    <circle cx="76" cy="356" r="12" fill="url(#gold)"/>
+    <circle cx="28" cy="374" r="10" fill="url(#crimson)"/>
+
+    <!-- Glowing top star -->
+    <g filter="url(#glow)">
+      <path d="M0 -34 L9 -10 L34 -10 L14 6 L22 30 L0 15 L-22 30 L-14 6 L-34 -10 L-9 -10 Z" fill="url(#gold)"/>
+    </g>
+  </g>
+
+  <!-- Neat gift boxes at tree base -->
+  <g transform="translate(1210 742)">
+    <rect x="0" y="18" width="84" height="68" rx="8" fill="url(#crimson)"/>
+    <rect x="-5" y="10" width="94" height="16" rx="5" fill="#b81d2a"/>
+    <rect x="35" y="10" width="14" height="76" fill="url(#gold)"/>
+    <rect x="0" y="45" width="84" height="12" fill="url(#gold)"/>
+    <path d="M42 10 C25 -10 10 2 32 10 M42 10 C59 -10 74 2 52 10" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(1432 764)">
+    <rect x="0" y="14" width="68" height="54" rx="7" fill="#1d6f42"/>
+    <rect x="-4" y="8" width="76" height="13" rx="4" fill="#258a53"/>
+    <rect x="28" y="8" width="12" height="60" fill="url(#crimson)"/>
+    <rect x="0" y="34" width="68" height="10" fill="url(#crimson)"/>
+    <path d="M34 8 C20 -8 8 2 26 8 M34 8 C48 -8 60 2 42 8" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Subtle bottom-left crimson ornament accent -->
+  <g transform="translate(110 790)" opacity=".72">
+    <circle cx="0" cy="0" r="26" fill="url(#crimson)"/>
+    <rect x="-7" y="-33" width="14" height="9" rx="3" fill="url(#gold)"/>
+    <path d="M-24 2 Q0 14 24 2" fill="none" stroke="url(#gold)" stroke-width="3.5" opacity=".85"/>
+  </g>
+
+  <!-- Subtle four-point golden stars (warm light glints) -->
+  <g filter="url(#glow)" fill="#fff0ad" opacity=".62">
+    <path d="M1110 185 l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/>
+    <path d="M1510 280 l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+    <path d="M310 165 l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+  </g>
+</svg>
