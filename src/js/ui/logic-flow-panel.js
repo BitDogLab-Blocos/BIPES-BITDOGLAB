@@ -11,6 +11,7 @@
       triggerLabel: 'Entender o fluxo',
       modalTitle: 'Fluxo de funcionamento do programa',
       openCodeButton: '🔍 Ver código MicroPython',
+      checkKicker: 'Verifica',
       emptyTitle: 'Ainda não há blocos montados',
       blockedTitle: 'Quase lá! Falta ajustar um bloco',
       backToBlocks: 'Voltar para os Blocos',
@@ -20,6 +21,7 @@
       triggerLabel: 'Understand the flow',
       modalTitle: 'Program execution flowchart',
       openCodeButton: '🔍 View MicroPython code',
+      checkKicker: 'Checks',
       emptyTitle: 'No blocks in the workspace yet',
       blockedTitle: 'Almost there! One block needs attention',
       backToBlocks: 'Back to Blocks',
@@ -131,10 +133,10 @@
 
   function measureDiamond(text) {
     var lines = wrapLines(text, 18, 3);
-    var tw = maxLineWidth(lines);
-    var th = lines.length * 16;
-    var w = Math.max(170, Math.min(276, Math.ceil(tw * 1.8 + 44)));
-    var h = Math.max(82, Math.ceil(th * 2.15 + 34));
+    var tw = Math.max(maxLineWidth(lines), 72);
+    var th = (lines.length + 1) * 16;
+    var w = Math.max(182, Math.min(284, Math.ceil(tw * 1.85 + 48)));
+    var h = Math.max(92, Math.ceil(th * 2.0 + 34));
     return { width: w, height: h, lines: lines };
   }
 
@@ -377,7 +379,6 @@
   function drawDiamondNode(parent, cx, y, dia) {
     var cy = y + dia.height / 2;
     var hw = dia.width / 2;
-    var hh = dia.height / 2;
     var pts = [
       cx + ',' + y,
       (cx + hw) + ',' + cy,
@@ -391,7 +392,28 @@
       'stroke-width': 1.8,
       'stroke-linejoin': 'round'
     }));
-    drawCenteredText(parent, cx, cy, dia.lines, 12.5, '700');
+
+    var kicker = uiText().checkKicker;
+    var kickerGap = 15;
+    var bodyH = (dia.lines.length - 1) * 16.5;
+    var blockHalfH = (kickerGap + bodyH) / 2;
+    var kickerY = cy - blockHalfH;
+    var bodyCenterY = kickerY + kickerGap + bodyH / 2;
+
+    var kEl = svgEl('text', {
+      class: 'lf-diamond-kicker',
+      x: cx,
+      y: kickerY,
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+      'font-size': 10.5,
+      'font-weight': '800',
+      'letter-spacing': '0.03em'
+    });
+    kEl.textContent = kicker;
+    parent.appendChild(kEl);
+
+    drawCenteredText(parent, cx, bodyCenterY, dia.lines, 12.5, '700');
   }
 
   function drawStageBox(parent, x, y, w, h, title, dashed) {
