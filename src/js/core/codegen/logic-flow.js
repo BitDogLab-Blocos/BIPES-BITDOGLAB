@@ -63,7 +63,7 @@
         { key: 'dht', re: /_dht11_|DHT11|dht\./i, label: 'Prepara Sensor DHT11' },
         { key: 'ultra', re: /HCSR04|ultrassonico|ultrasonic|medir_distancia/, label: 'Prepara Sensor de distância' },
         { key: 'ldr', re: /sensor_luz|light_sensor|ldr/i, label: 'Prepara Sensor de luz' },
-        { key: 'contact', re: /(?:contato|contact)_(?:dig|comum|common)/, label: 'Prepara Contatos externos' },
+        { key: 'contact', re: /_contact_|(?:contato|contact)_(?:dig|comum|common)/, label: 'Prepara Contatos externos' },
         { key: 'ext_led', re: /(?:led_externo|external_led)/, label: 'Prepara LEDs externos' }
       ],
       colourNames: {
@@ -145,7 +145,7 @@
         { key: 'dht', re: /_dht11_|DHT11|dht\./i, label: 'Init DHT11 sensor' },
         { key: 'ultra', re: /HCSR04|ultrassonico|ultrasonic|medir_distancia/, label: 'Init Distance sensor' },
         { key: 'ldr', re: /sensor_luz|light_sensor|ldr/i, label: 'Init Light sensor' },
-        { key: 'contact', re: /(?:contato|contact)_(?:dig|comum|common)/, label: 'Init External contacts' },
+        { key: 'contact', re: /_contact_|(?:contato|contact)_(?:dig|comum|common)/, label: 'Init External contacts' },
         { key: 'ext_led', re: /(?:led_externo|external_led)/, label: 'Init External LEDs' }
       ],
       colourNames: {
@@ -497,8 +497,10 @@
     var current = firstBlock;
     while (current) {
       if (isEnabledBlock(current)) {
-        // Top-level variable initialization runs once in SETUP, not inside LOOP.
-        if (isTopLevel && current.type === 'variables_guardar') {
+        // Setup-only blocks run once in SETUP, not inside LOOP.
+        if (current.type === 'external_contact_prepare') {
+          // Already represented in SETUP via setupPeripherals
+        } else if (isTopLevel && current.type === 'variables_guardar') {
           if (setupExtras) setupExtras.push(describeBlockText(current, copy));
         } else {
           nodes.push(extractNode(current, copy, interrupts, stats));
