@@ -44,7 +44,7 @@
     STAGE_PAD_X: 28,
     STAGE_PAD_TOP: 44,
     STAGE_PAD_BOTTOM: 24,
-    LOOP_GUTTER: 68,
+    LOOP_GUTTER: 78,
     LOOP_TOP_STEM: 22,
     REPEAT_GUTTER: 34,
     REPEAT_HEADER_H: 30,
@@ -133,10 +133,10 @@
 
   function measureDiamond(text) {
     var lines = wrapLines(text, 18, 3);
-    var tw = Math.max(maxLineWidth(lines), 72);
-    var th = (lines.length + 1) * 16;
-    var w = Math.max(182, Math.min(284, Math.ceil(tw * 1.85 + 48)));
-    var h = Math.max(92, Math.ceil(th * 2.0 + 34));
+    var tw = Math.max(maxLineWidth(lines), 82);
+    var th = (lines.length + 1) * 17.5;
+    var w = Math.max(192, Math.min(292, Math.ceil(tw * 1.85 + 52)));
+    var h = Math.max(100, Math.ceil(th * 2.0 + 36));
     return { width: w, height: h, lines: lines };
   }
 
@@ -306,9 +306,10 @@
     parent.appendChild(t);
   }
 
-  function drawEdgeLabel(parent, cx, cy, text) {
-    var w = Math.max(30, text.length * 7.2 + 12);
-    var h = 18;
+  function drawEdgeLabel(parent, cx, cy, text, fontSize) {
+    var size = fontSize || 11.5;
+    var w = Math.max(32, Math.ceil(text.length * (size * 0.64) + 14));
+    var h = Math.ceil(size + 7);
     parent.appendChild(svgEl('rect', {
       x: cx - w / 2,
       y: cy - h / 2,
@@ -317,7 +318,7 @@
       rx: 4,
       fill: G.WHITE
     }));
-    drawCenteredText(parent, cx, cy, [text], 11.5, '700');
+    drawCenteredText(parent, cx, cy, [text], size, '700');
   }
 
   function drawArrowPath(parent, d, dashed) {
@@ -394,7 +395,7 @@
     }));
 
     var kicker = uiText().checkKicker;
-    var kickerGap = 15;
+    var kickerGap = 18;
     var bodyH = (dia.lines.length - 1) * 16.5;
     var blockHalfH = (kickerGap + bodyH) / 2;
     var kickerY = cy - blockHalfH;
@@ -406,9 +407,9 @@
       y: kickerY,
       'text-anchor': 'middle',
       'dominant-baseline': 'central',
-      'font-size': 10.5,
+      'font-size': 13,
       'font-weight': '800',
-      'letter-spacing': '0.03em'
+      'letter-spacing': '0.02em'
     });
     kEl.textContent = kicker;
     parent.appendChild(kEl);
@@ -820,7 +821,7 @@
 
     // Left-gutter return arrow for infinite loops (enters stem right above first node)
     if (data.loop.repeatsForever && loopNodes.length) {
-      var trackX = loopX + 34;
+      var trackX = loopX + 39;
       var bottomTurnY = flowBottomY + 14;
       var returnTargetY = chainTopY - 14;
       drawArrowPath(
@@ -833,7 +834,7 @@
         true
       );
       if (data.loop.returnLabel) {
-        drawEdgeLabel(svg, trackX, (bottomTurnY + returnTargetY) / 2, data.loop.returnLabel);
+        drawEdgeLabel(svg, trackX, (bottomTurnY + returnTargetY) / 2, data.loop.returnLabel, 13.5);
       }
     }
 
