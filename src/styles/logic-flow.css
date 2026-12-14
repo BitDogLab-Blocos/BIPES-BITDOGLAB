@@ -5,24 +5,6 @@
   background: #ffffff;
 }
 
-.logic-flow-open-code {
-  padding: .38rem .75rem;
-  border: 2px solid #d1c4e9;
-  border-radius: var(--border-radius-small, .5rem);
-  background: #ffffff;
-  color: #1f2937;
-  cursor: pointer;
-  font: 700 .84rem/1.15 var(--font-primary, sans-serif);
-  transition: border-color .15s ease, background-color .15s ease;
-}
-
-.logic-flow-open-code:hover,
-.logic-flow-open-code:focus-visible {
-  border-color: var(--bitdoglab-accent, #ff8c00);
-  background: #f8fafc;
-  outline: none;
-}
-
 .logic-flow-body {
   background: #ffffff !important;
   padding: 1.15rem 1.25rem 1.5rem;

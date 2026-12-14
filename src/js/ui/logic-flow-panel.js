@@ -10,7 +10,6 @@
     'pt-br': {
       triggerLabel: 'Entender o fluxo',
       modalTitle: 'Fluxo de funcionamento do programa',
-      openCodeButton: '🔍 Ver código MicroPython',
       checkKicker: 'Verifica',
       emptyTitle: 'Ainda não há blocos montados',
       blockedTitle: 'Quase lá! Falta ajustar um bloco',
@@ -20,7 +19,6 @@
     en: {
       triggerLabel: 'Understand the flow',
       modalTitle: 'Program execution flowchart',
-      openCodeButton: '🔍 View MicroPython code',
       checkKicker: 'Checks',
       emptyTitle: 'No blocks in the workspace yet',
       blockedTitle: 'Almost there! One block needs attention',
@@ -911,7 +909,6 @@
     var trigger = document.getElementById('openLogicFlowButton');
     var modalTitle = document.getElementById('logicFlowTitle');
     var badge = document.getElementById('logicFlowBoardBadge');
-    var openCodeBtn = document.getElementById('logicFlowOpenCode');
     var closeBtn = document.getElementById('closeLogicFlowModal');
 
     if (trigger) {
@@ -924,9 +921,6 @@
         ? String(global.BitdogLabConfig.VERSION).toUpperCase()
         : 'V7';
       badge.textContent = (state.lastData && state.lastData.boardLabel) || ('BitDogLab ' + version);
-    }
-    if (openCodeBtn) {
-      openCodeBtn.textContent = copy.openCodeButton;
     }
     if (closeBtn) {
       closeBtn.setAttribute('aria-label', copy.closeLabel);
@@ -987,7 +981,6 @@
     var trigger = document.getElementById('openLogicFlowButton');
     var modal = document.getElementById('logicFlowModal');
     var closeBtn = document.getElementById('closeLogicFlowModal');
-    var openCodeBtn = document.getElementById('logicFlowOpenCode');
 
     if (!trigger || !modal) return;
 
@@ -999,15 +992,6 @@
 
     if (closeBtn) {
       closeBtn.addEventListener('click', closeModal);
-    }
-
-    if (openCodeBtn) {
-      openCodeBtn.addEventListener('click', function() {
-        closeModal();
-        if (global.CodeExplainerPanel && typeof global.CodeExplainerPanel.open === 'function') {
-          global.CodeExplainerPanel.open();
-        }
-      });
     }
 
     modal.addEventListener('click', function(event) {
