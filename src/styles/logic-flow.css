@@ -1,5 +1,9 @@
 /* Clean white-and-black vector flowchart modal styling. */
 
+#logicFlowModal {
+  z-index: 10020;
+}
+
 .logic-flow-dialog {
   width: min(64rem, 100%);
   background: #ffffff;

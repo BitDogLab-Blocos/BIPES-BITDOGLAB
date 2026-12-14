@@ -19,8 +19,10 @@
       irqButtonAction: '%1 = 1',
       irqRobotTrigger: 'Botão B apertado',
       irqRobotAction: 'Para motores e cancela',
-      irqDisplayButtonsTrigger: 'Botões A/B/C/Joy',
-      irqDisplayButtonsAction: 'Atualiza estado',
+      irqDisplayButtonsTrigger: 'Botão %1 apertado',
+      irqDisplayButtonsAction: 'Soma +1 no contador',
+      displayButtonState: 'Mostrar estado do botão %1',
+      displayButtonStateCount: 'Mostrar botão %1 e contador',
       loopWhileTitle: 'LOOP (repete sem parar)',
       loopWhilePause: 'Pausa 50 ms',
       loopWhileReturn: 'repete',
@@ -55,16 +57,18 @@
         { key: 'buttons', re: /(?:botao|button)_\w+\s*=\s*Pin\(/, label: 'Prepara Botões' },
         { key: 'led', re: /(?:led_(?:vermelho|verde|azul)|(?:red|green|blue)_led)\s*=\s*PWM\(/, label: 'Prepara LED RGB' },
         { key: 'buzzer', re: /buzzer\s*=\s*PWM\(/, label: 'Prepara Buzzer' },
-        { key: 'joystick', re: /joystick_[xy]\s*=\s*ADC\(/, label: 'Prepara Joystick' },
-        { key: 'mic', re: /(?:microfone|microphone)\s*=\s*ADC\(|ADC\(Pin\(28\)\)/, label: 'Prepara Microfone' },
+        { key: 'joystick', re: /(?:joystick|_servo_joy|joy)_[xy]\s*=\s*ADC\(/, label: 'Prepara Joystick' },
+        { key: 'mic', re: /(?:adc_mic|microfone|microphone)\s*=\s*ADC\(|ADC\(Pin\(28\)\)/, label: 'Prepara Microfone' },
         { key: 'robot', re: /_robo_|motor_/, label: 'Prepara Robô e Giroscópio' },
         { key: 'mpu6050', re: /_mpu6050|MPU6050/i, label: 'Prepara Sensor MPU6050' },
-        { key: 'servo', re: /servo\w*\s*=\s*PWM\(/, label: 'Prepara Servo motor' },
+        { key: 'servo', re: /_servo_pins|_servo_pwms|servo\w*\s*=\s*PWM\(/, label: 'Prepara Servo motor' },
+        { key: 'aht20', re: /_aht20|_aht_esq|AHT20\(/, label: 'Prepara Sensor AHT20' },
         { key: 'dht', re: /_dht11_|DHT11|dht\./i, label: 'Prepara Sensor DHT11' },
         { key: 'ultra', re: /HCSR04|ultrassonico|ultrasonic|medir_distancia/, label: 'Prepara Sensor de distância' },
         { key: 'ldr', re: /sensor_luz|light_sensor|ldr/i, label: 'Prepara Sensor de luz' },
         { key: 'contact', re: /_contact_|(?:contato|contact)_(?:dig|comum|common)/, label: 'Prepara Contatos externos' },
-        { key: 'ext_led', re: /(?:led_externo|external_led)/, label: 'Prepara LEDs externos' }
+        { key: 'ext_led', re: /(?:led_externo|external_led)/, label: 'Prepara LEDs externos' },
+        { key: 'csv', re: /_save_data_states/, label: 'Prepara Gravação CSV' }
       ],
       colourNames: {
         '#ef4444': 'vermelho',
@@ -101,8 +105,10 @@
       irqButtonAction: '%1 = 1',
       irqRobotTrigger: 'Button B pressed',
       irqRobotAction: 'Stop motors & cancel',
-      irqDisplayButtonsTrigger: 'Buttons A/B/C/Joy',
-      irqDisplayButtonsAction: 'Update button state',
+      irqDisplayButtonsTrigger: 'Button %1 pressed',
+      irqDisplayButtonsAction: 'Adds +1 to counter',
+      displayButtonState: 'Show Button %1 state',
+      displayButtonStateCount: 'Show Button %1 and counter',
       loopWhileTitle: 'LOOP (repeats forever)',
       loopWhilePause: 'Pause 50 ms',
       loopWhileReturn: 'repeat',
@@ -137,16 +143,18 @@
         { key: 'buttons', re: /(?:botao|button)_\w+\s*=\s*Pin\(/, label: 'Init Buttons' },
         { key: 'led', re: /(?:led_(?:vermelho|verde|azul)|(?:red|green|blue)_led)\s*=\s*PWM\(/, label: 'Init RGB LED' },
         { key: 'buzzer', re: /buzzer\s*=\s*PWM\(/, label: 'Init Buzzer' },
-        { key: 'joystick', re: /joystick_[xy]\s*=\s*ADC\(/, label: 'Init Joystick' },
-        { key: 'mic', re: /(?:microfone|microphone)\s*=\s*ADC\(|ADC\(Pin\(28\)\)/, label: 'Init Microphone' },
+        { key: 'joystick', re: /(?:joystick|_servo_joy|joy)_[xy]\s*=\s*ADC\(/, label: 'Init Joystick' },
+        { key: 'mic', re: /(?:adc_mic|microfone|microphone)\s*=\s*ADC\(|ADC\(Pin\(28\)\)/, label: 'Init Microphone' },
         { key: 'robot', re: /_robo_|motor_/, label: 'Init Robot & Gyro' },
         { key: 'mpu6050', re: /_mpu6050|MPU6050/i, label: 'Init MPU6050 sensor' },
-        { key: 'servo', re: /servo\w*\s*=\s*PWM\(/, label: 'Init Servo motor' },
+        { key: 'servo', re: /_servo_pins|_servo_pwms|servo\w*\s*=\s*PWM\(/, label: 'Init Servo motor' },
+        { key: 'aht20', re: /_aht20|_aht_esq|AHT20\(/, label: 'Init AHT20 sensor' },
         { key: 'dht', re: /_dht11_|DHT11|dht\./i, label: 'Init DHT11 sensor' },
         { key: 'ultra', re: /HCSR04|ultrassonico|ultrasonic|medir_distancia/, label: 'Init Distance sensor' },
         { key: 'ldr', re: /sensor_luz|light_sensor|ldr/i, label: 'Init Light sensor' },
         { key: 'contact', re: /_contact_|(?:contato|contact)_(?:dig|comum|common)/, label: 'Init External contacts' },
-        { key: 'ext_led', re: /(?:led_externo|external_led)/, label: 'Init External LEDs' }
+        { key: 'ext_led', re: /(?:led_externo|external_led)/, label: 'Init External LEDs' },
+        { key: 'csv', re: /_save_data_states/, label: 'Init CSV logger' }
       ],
       colourNames: {
         '#ef4444': 'red',
@@ -279,6 +287,11 @@
       var mn = getVarDisplayName(block) || 'var';
       var ma = describeExpr(block.getInputTargetBlock('AMOUNT'), copy) || '1';
       return mn + ' = ' + mn + ' - ' + ma;
+    }
+    if (block.type === 'display_mostrar_estado_botao') {
+      var bShort = getButtonShort(block, copy);
+      var hasCount = typeof block.getFieldValue === 'function' && block.getFieldValue('MOSTRAR_CONTAGEM') === 'TRUE';
+      return format1(hasCount ? copy.displayButtonStateCount : copy.displayButtonState, bShort);
     }
     if (copy.robotArrows[block.type]) {
       var arrowText = copy.robotArrows[block.type];
@@ -468,9 +481,12 @@
         trigger: copy.irqRobotTrigger,
         action: copy.irqRobotAction
       });
-    } else if (type === 'display_mostrar_status_botoes') {
-      addInterrupt(interrupts, 'display_buttons_irq', {
-        trigger: copy.irqDisplayButtonsTrigger,
+    } else if (type === 'display_mostrar_estado_botao' &&
+        typeof block.getFieldValue === 'function' &&
+        block.getFieldValue('MOSTRAR_CONTAGEM') === 'TRUE') {
+      var cntBtn = getButtonShort(block, copy);
+      addInterrupt(interrupts, 'display_btn_count_' + cntBtn, {
+        trigger: format1(copy.irqDisplayButtonsTrigger, cntBtn),
         action: copy.irqDisplayButtonsAction
       });
     }
