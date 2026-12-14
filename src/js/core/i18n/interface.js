@@ -118,6 +118,9 @@ Code.refreshLanguageUI = function() {
   if (window.CodeExplainerPanel && typeof window.CodeExplainerPanel.refreshCopy === 'function') {
     window.CodeExplainerPanel.refreshCopy();
   }
+  if (window.LogicFlowPanel && typeof window.LogicFlowPanel.refreshCopy === 'function') {
+    window.LogicFlowPanel.refreshCopy();
+  }
 };
 
 Code.bindLanguageControls = function() {
