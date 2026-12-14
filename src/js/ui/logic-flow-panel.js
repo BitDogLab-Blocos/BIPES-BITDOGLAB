@@ -1,19 +1,16 @@
-// Interactive modal controller for the didactic logic-flow diagram
-// (Setup -> Interrupt IRQ -> Loop).
+// Interactive modal controller with a pure SVG black-and-white flowchart
+// layout engine (Setup -> Interrupt IRQ -> Loop, with real decision diamonds).
 'use strict';
 
 (function(global) {
   var Code = global.Code || (global.Code = {});
+  var SVG_NS = 'http://www.w3.org/2000/svg';
 
   var UI_COPY = {
     'pt-br': {
       triggerLabel: 'Entender o fluxo',
-      modalTitle: 'Como seu programa funciona (Fluxo)',
+      modalTitle: 'Fluxo de funcionamento do programa',
       openCodeButton: '🔍 Ver código MicroPython',
-      showNotes: 'Mostrar explicações',
-      hideNotes: 'Ocultar explicações',
-      irqLinkLabel: '⚡ envia aviso para o LOOP',
-      irqRobotLinkLabel: '⚡ vigia durante toda a missão',
       emptyTitle: 'Ainda não há blocos montados',
       blockedTitle: 'Quase lá! Falta ajustar um bloco',
       backToBlocks: 'Voltar para os Blocos',
@@ -21,12 +18,8 @@
     },
     en: {
       triggerLabel: 'Understand the flow',
-      modalTitle: 'How your program runs (Flow)',
+      modalTitle: 'Program execution flowchart',
       openCodeButton: '🔍 View MicroPython code',
-      showNotes: 'Show explanations',
-      hideNotes: 'Hide explanations',
-      irqLinkLabel: '⚡ sends flag to LOOP',
-      irqRobotLinkLabel: '⚡ watches throughout the mission',
       emptyTitle: 'No blocks in the workspace yet',
       blockedTitle: 'Almost there! One block needs attention',
       backToBlocks: 'Back to Blocks',
@@ -34,8 +27,32 @@
     }
   };
 
+  // Layout geometry constants (in SVG user units / px)
+  var G = {
+    INK: '#111827',
+    MUTED_BG: '#f3f4f6',
+    WHITE: '#ffffff',
+    FONT_SIZE: 13,
+    LINE_H: 17,
+    V_GAP: 26,
+    BRANCH_GAP: 46,
+    BRANCH_DROP: 26,
+    MERGE_GAP: 26,
+    COL_GAP: 44,
+    STAGE_PAD_X: 28,
+    STAGE_PAD_TOP: 44,
+    STAGE_PAD_BOTTOM: 24,
+    LOOP_GUTTER: 68,
+    LOOP_TOP_STEM: 22,
+    REPEAT_GUTTER: 34,
+    REPEAT_HEADER_H: 30,
+    REPEAT_PAD: 18,
+    TOP_ROW_GAP: 36,
+    BAND_GAP: 42,
+    OUTER_PAD: 24
+  };
+
   var state = {
-    notesVisible: true,
     lastData: null,
     lastFocused: null
   };
@@ -49,342 +66,789 @@
     return UI_COPY[currentLang()];
   }
 
-  function createDownArrowSvg(className) {
-    var ns = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(ns, 'svg');
-    if (className) svg.setAttribute('class', className);
-    svg.setAttribute('viewBox', '0 0 24 28');
-    svg.setAttribute('aria-hidden', 'true');
-
-    var line = document.createElementNS(ns, 'line');
-    line.setAttribute('x1', '12');
-    line.setAttribute('x2', '12');
-    line.setAttribute('y1', '2');
-    line.setAttribute('y2', '22');
-    line.setAttribute('stroke', 'currentColor');
-    line.setAttribute('stroke-width', '2.2');
-    line.setAttribute('stroke-linecap', 'round');
-
-    var head = document.createElementNS(ns, 'path');
-    head.setAttribute('d', 'M7 17 L12 24 L17 17');
-    head.setAttribute('fill', 'none');
-    head.setAttribute('stroke', 'currentColor');
-    head.setAttribute('stroke-width', '2.2');
-    head.setAttribute('stroke-linecap', 'round');
-    head.setAttribute('stroke-linejoin', 'round');
-
-    svg.appendChild(line);
-    svg.appendChild(head);
-    return svg;
-  }
-
-  function createStageConnector(labelText) {
-    var wrap = document.createElement('div');
-    wrap.className = 'lf-connector';
-    if (labelText) {
-      var label = document.createElement('span');
-      label.className = 'lf-connector-label';
-      label.textContent = labelText;
-      wrap.appendChild(label);
-    }
-    wrap.appendChild(createDownArrowSvg('lf-connector-svg'));
-    return wrap;
-  }
-
-  function createStepConnector() {
-    var wrap = document.createElement('div');
-    wrap.className = 'lf-step-connector';
-    wrap.setAttribute('aria-hidden', 'true');
-    wrap.appendChild(createDownArrowSvg(''));
-    return wrap;
-  }
-
-  function createStageShell(stageClass, iconText, titleText, badgeText, summaryText) {
-    var section = document.createElement('section');
-    section.className = 'lf-stage ' + stageClass;
-
-    var header = document.createElement('header');
-    header.className = 'lf-stage-header';
-
-    var heading = document.createElement('div');
-    heading.className = 'lf-stage-heading';
-
-    var icon = document.createElement('span');
-    icon.className = 'lf-stage-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = iconText;
-
-    var title = document.createElement('h3');
-    title.className = 'lf-stage-title';
-    title.textContent = titleText;
-
-    heading.appendChild(icon);
-    heading.appendChild(title);
-    header.appendChild(heading);
-
-    if (badgeText) {
-      var badge = document.createElement('span');
-      badge.className = 'lf-stage-badge';
-      badge.textContent = badgeText;
-      header.appendChild(badge);
-    }
-
-    var body = document.createElement('div');
-    body.className = 'lf-stage-body';
-
-    if (summaryText) {
-      var summary = document.createElement('p');
-      summary.className = 'lf-stage-summary';
-      summary.textContent = summaryText;
-      body.appendChild(summary);
-    }
-
-    section.appendChild(header);
-    section.appendChild(body);
-    return { section: section, body: body };
-  }
-
-  function renderSetupStage(setupData) {
-    var shell = createStageShell(
-      'lf-stage-setup',
-      '🔌',
-      setupData.title,
-      setupData.badge,
-      setupData.summary
-    );
-
-    var list = document.createElement('ul');
-    list.className = 'lf-setup-list';
-
-    (setupData.items || []).forEach(function(itemText) {
-      var li = document.createElement('li');
-      li.className = 'lf-setup-item';
-
-      var check = document.createElement('span');
-      check.className = 'lf-setup-check';
-      check.setAttribute('aria-hidden', 'true');
-      check.textContent = '✓';
-
-      var text = document.createElement('span');
-      text.textContent = itemText;
-
-      li.appendChild(check);
-      li.appendChild(text);
-      list.appendChild(li);
-    });
-
-    shell.body.appendChild(list);
-    return shell.section;
-  }
-
-  function renderInterruptStage(irqData) {
-    var shell = createStageShell(
-      'lf-stage-irq',
-      '⚡',
-      irqData.title,
-      irqData.badge,
-      irqData.summary
-    );
-
-    var list = document.createElement('div');
-    list.className = 'lf-irq-list';
-
-    (irqData.items || []).forEach(function(item) {
-      var row = document.createElement('div');
-      row.className = 'lf-irq-row';
-      if (item.colour) row.style.borderLeftColor = item.colour;
-
-      var main = document.createElement('div');
-      main.className = 'lf-irq-main';
-
-      var trigger = document.createElement('span');
-      trigger.className = 'lf-irq-trigger';
-      trigger.textContent = item.trigger;
-
-      var arrow = document.createElement('span');
-      arrow.className = 'lf-irq-arrow';
-      arrow.setAttribute('aria-hidden', 'true');
-      arrow.textContent = '→';
-
-      var action = document.createElement('span');
-      action.className = 'lf-irq-action';
-      action.textContent = item.action;
-
-      main.appendChild(trigger);
-      main.appendChild(arrow);
-      main.appendChild(action);
-      row.appendChild(main);
-
-      if (item.note) {
-        var note = document.createElement('div');
-        note.className = 'lf-irq-note';
-        note.textContent = item.note;
-        row.appendChild(note);
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      var keys = Object.keys(attrs);
+      for (var i = 0; i < keys.length; i++) {
+        el.setAttribute(keys[i], String(attrs[keys[i]]));
       }
-
-      list.appendChild(row);
-    });
-
-    shell.body.appendChild(list);
-    return shell.section;
+    }
+    return el;
   }
 
-  function renderNode(node, loopData) {
+  function wrapLines(text, maxChars, maxLines) {
+    var clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [''];
+    var words = clean.split(' ');
+    var lines = [];
+    var current = '';
+
+    for (var i = 0; i < words.length; i++) {
+      var word = words[i];
+      if (!current) {
+        current = word;
+      } else if ((current + ' ' + word).length <= maxChars) {
+        current += ' ' + word;
+      } else {
+        lines.push(current);
+        current = word;
+      }
+    }
+    if (current) lines.push(current);
+
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      var last = lines[maxLines - 1];
+      lines[maxLines - 1] = last.length > maxChars - 1
+        ? last.slice(0, maxChars - 1) + '…'
+        : last + '…';
+    }
+    return lines;
+  }
+
+  function maxLineWidth(lines) {
+    var maxLen = 0;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].length > maxLen) maxLen = lines[i].length;
+    }
+    return maxLen * 7.6;
+  }
+
+  function measureRectBox(text, minW, maxW, maxChars) {
+    var lines = wrapLines(text, maxChars || 26, 3);
+    var w = Math.max(minW || 132, Math.min(maxW || 236, Math.ceil(maxLineWidth(lines) + 28)));
+    var h = Math.max(38, lines.length * G.LINE_H + 18);
+    return { width: w, height: h, lines: lines };
+  }
+
+  function measurePillBox(text) {
+    var lines = wrapLines(text, 24, 2);
+    var w = Math.max(112, Math.min(210, Math.ceil(maxLineWidth(lines) + 34)));
+    var h = Math.max(34, lines.length * G.LINE_H + 16);
+    return { width: w, height: h, lines: lines };
+  }
+
+  function measureDiamond(text) {
+    var lines = wrapLines(text, 18, 3);
+    var tw = maxLineWidth(lines);
+    var th = lines.length * 16;
+    var w = Math.max(170, Math.min(276, Math.ceil(tw * 1.8 + 44)));
+    var h = Math.max(82, Math.ceil(th * 2.15 + 34));
+    return { width: w, height: h, lines: lines };
+  }
+
+  // ---- Bottom-up layout measurement ----
+  function measureNode(node) {
     if (node.kind === 'decision') {
-      var box = document.createElement('div');
-      box.className = 'lf-decision';
-      if (node.colour) box.style.borderColor = node.colour;
+      var dia = measureDiamond(node.question);
+      var hasYes = node.yesNodes && node.yesNodes.length > 0;
+      var hasNo = node.noNodes && node.noNodes.length > 0;
 
-      var header = document.createElement('div');
-      header.className = 'lf-decision-header';
+      // Two-sided decision (Sim left, Não right)
+      if (hasYes && hasNo) {
+        var yesM = measureChain(node.yesNodes);
+        var noM = measureChain(node.noNodes);
+        // Ensure branch spines sit comfortably outside the diamond left/right tips
+        var minSpan = dia.width + 56;
+        var baseSpan = (yesM.width - yesM.spineX) + G.COL_GAP + noM.spineX;
+        var colGap = G.COL_GAP + Math.max(0, minSpan - baseSpan);
+        var yesSpine = yesM.spineX;
+        var noSpine = yesM.width + colGap + noM.spineX;
+        var midSpine = (yesSpine + noSpine) / 2;
 
-      var diamond = document.createElement('span');
-      diamond.className = 'lf-decision-diamond';
-      if (node.colour) diamond.style.backgroundColor = node.colour;
-      var qMark = document.createElement('span');
-      qMark.textContent = node.isIrq ? '⚡' : '?';
-      diamond.appendChild(qMark);
+        // Ensure diamond fits inside [0, totalW] without clipping left or right
+        var shiftX = Math.max(0, dia.width / 2 - midSpine);
+        var spineX = midSpine + shiftX;
+        var rightEdge = Math.max(shiftX + yesM.width + colGap + noM.width, spineX + dia.width / 2);
+        var branchH = Math.max(yesM.height, noM.height);
 
-      var question = document.createElement('span');
-      question.className = 'lf-decision-question';
-      question.textContent = node.question;
-
-      header.appendChild(diamond);
-      header.appendChild(question);
-      box.appendChild(header);
-
-      var branches = document.createElement('div');
-      branches.className = 'lf-branches';
-
-      // YES branch
-      var yesBranch = document.createElement('div');
-      yesBranch.className = 'lf-branch lf-branch-yes';
-
-      var yesBadge = document.createElement('span');
-      yesBadge.className = 'lf-branch-badge';
-      yesBadge.textContent = node.yesLabel;
-      yesBranch.appendChild(yesBadge);
-
-      if (node.flagResetNote) {
-        var resetPill = document.createElement('div');
-        resetPill.className = 'lf-flag-reset';
-        resetPill.textContent = '↺ ' + node.flagResetNote;
-        yesBranch.appendChild(resetPill);
+        return {
+          kind: 'decision-two',
+          node: node,
+          dia: dia,
+          yesM: yesM,
+          noM: noM,
+          colGap: colGap,
+          shiftX: shiftX,
+          spineX: spineX,
+          width: rightEdge,
+          height: dia.height + G.BRANCH_DROP + branchH + G.MERGE_GAP
+        };
       }
 
-      if (node.yesNodes && node.yesNodes.length) {
-        yesBranch.appendChild(renderChain(node.yesNodes, loopData));
-      } else {
-        var emptyYes = document.createElement('div');
-        emptyYes.className = 'lf-branch-empty';
-        emptyYes.textContent = loopData.emptyAction;
-        yesBranch.appendChild(emptyYes);
+      // Single-sided decision (Não goes straight down, Sim branches right and rejoins)
+      var sideNodes = hasYes ? node.yesNodes : (hasNo ? node.noNodes : []);
+      var sideM = sideNodes.length ? measureChain(sideNodes) : null;
+      var spine = dia.width / 2;
+      if (!sideM) {
+        return {
+          kind: 'decision-empty',
+          node: node,
+          dia: dia,
+          spineX: spine,
+          width: dia.width,
+          height: dia.height
+        };
       }
 
-      // NO branch
-      var noBranch = document.createElement('div');
-      noBranch.className = 'lf-branch lf-branch-no';
+      var sideX = spine + dia.width / 2 + G.BRANCH_GAP;
+      var totalW = sideX + sideM.width;
+      var sideTopOffset = dia.height / 2 + G.BRANCH_DROP;
+      var totalH = Math.max(dia.height + 34, sideTopOffset + sideM.height + G.MERGE_GAP);
 
-      var noBadge = document.createElement('span');
-      noBadge.className = 'lf-branch-badge';
-      noBadge.textContent = node.noLabel;
-      noBranch.appendChild(noBadge);
-
-      if (node.noNodes && node.noNodes.length) {
-        noBranch.appendChild(renderChain(node.noNodes, loopData));
-      } else {
-        var cont = document.createElement('div');
-        cont.className = 'lf-branch-empty';
-        cont.textContent = '→ ' + loopData.continueBranch;
-        noBranch.appendChild(cont);
-      }
-
-      branches.appendChild(yesBranch);
-      branches.appendChild(noBranch);
-      box.appendChild(branches);
-      return box;
+      return {
+        kind: 'decision-one',
+        node: node,
+        dia: dia,
+        sideM: sideM,
+        sideIsYes: hasYes,
+        sideX: sideX,
+        sideTopOffset: sideTopOffset,
+        spineX: spine,
+        width: totalW,
+        height: totalH
+      };
     }
 
     if (node.kind === 'repeat') {
-      var rep = document.createElement('div');
-      rep.className = 'lf-repeat';
-      if (node.colour) rep.style.borderColor = node.colour;
-
-      var repHeader = document.createElement('div');
-      repHeader.className = 'lf-repeat-header';
-      repHeader.textContent = '🔁 ' + node.label;
-      rep.appendChild(repHeader);
-
-      var repBody = document.createElement('div');
-      repBody.className = 'lf-repeat-body';
-      if (node.bodyNodes && node.bodyNodes.length) {
-        repBody.appendChild(renderChain(node.bodyNodes, loopData));
-      } else {
-        var emptyRep = document.createElement('div');
-        emptyRep.className = 'lf-branch-empty';
-        emptyRep.textContent = loopData.emptyAction;
-        repBody.appendChild(emptyRep);
-      }
-      rep.appendChild(repBody);
-      return rep;
+      var bodyM = node.bodyNodes && node.bodyNodes.length ? measureChain(node.bodyNodes) : null;
+      var headerBox = measureRectBox(node.label, 148, 220, 24);
+      var innerW = bodyM ? bodyM.width : 120;
+      var innerH = bodyM ? bodyM.height : 36;
+      var boxW = Math.max(headerBox.width + 24, G.REPEAT_GUTTER + innerW + G.REPEAT_PAD * 2);
+      var innerLeft = G.REPEAT_GUTTER + G.REPEAT_PAD;
+      var spineX = bodyM ? (innerLeft + bodyM.spineX) : (boxW / 2);
+      return {
+        kind: 'repeat',
+        node: node,
+        bodyM: bodyM,
+        innerLeft: innerLeft,
+        spineX: spineX,
+        width: boxW,
+        height: G.REPEAT_HEADER_H + G.REPEAT_PAD + innerH + G.REPEAT_PAD + 14
+      };
     }
 
-    var action = document.createElement('div');
-    action.className = 'lf-action';
-    if (node.colour) action.style.borderLeftColor = node.colour;
-
-    var label = document.createElement('div');
-    label.className = 'lf-action-label';
-    label.textContent = node.label;
-    action.appendChild(label);
-
+    // Standard action (optionally wrapping children inside a neat nested group)
+    var box = measureRectBox(node.label, 146, 238, 26);
     if (node.children && node.children.length) {
-      var nested = document.createElement('div');
-      nested.className = 'lf-action-children';
-      nested.appendChild(renderChain(node.children, loopData));
-      action.appendChild(nested);
+      var childM = measureChain(node.children);
+      var w = Math.max(box.width, childM.width + 28);
+      var s = Math.max(box.width / 2, childM.spineX + 14);
+      return {
+        kind: 'action-group',
+        node: node,
+        box: box,
+        childM: childM,
+        spineX: s,
+        width: Math.max(w, s + box.width / 2),
+        height: box.height + 16 + childM.height + 14
+      };
     }
-    return action;
+
+    return {
+      kind: 'action',
+      node: node,
+      box: box,
+      spineX: box.width / 2,
+      width: box.width,
+      height: box.height
+    };
   }
 
-  function renderChain(nodes, loopData) {
-    var chain = document.createElement('div');
-    chain.className = 'lf-chain';
+  function measureChain(nodes) {
+    var items = [];
+    var maxSpine = 0;
     for (var i = 0; i < nodes.length; i++) {
-      if (i > 0) chain.appendChild(createStepConnector());
-      chain.appendChild(renderNode(nodes[i], loopData));
+      var m = measureNode(nodes[i]);
+      items.push(m);
+      if (m.spineX > maxSpine) maxSpine = m.spineX;
     }
-    return chain;
+
+    var totalW = 0;
+    var totalH = 0;
+    for (var j = 0; j < items.length; j++) {
+      var right = maxSpine - items[j].spineX + items[j].width;
+      if (right > totalW) totalW = right;
+      totalH += items[j].height;
+      if (j > 0) totalH += G.V_GAP;
+    }
+
+    return {
+      items: items,
+      spineX: maxSpine,
+      width: totalW,
+      height: totalH
+    };
   }
 
-  function renderLoopStage(loopData) {
-    var isSequential = !loopData.repeatsForever;
-    var icon = loopData.mode === 'sequential_robot' ? '🤖' : (isSequential ? '▶️' : '🔁');
-    var shell = createStageShell(
-      'lf-stage-loop' + (isSequential ? ' is-sequential' : ''),
-      icon,
-      loopData.title,
-      loopData.badge,
-      loopData.summary
+  // ---- SVG drawing primitives ----
+  function drawCenteredText(parent, cx, cy, lines, fontSize, fontWeight) {
+    var size = fontSize || G.FONT_SIZE;
+    var lh = size + 4;
+    var startY = cy - ((lines.length - 1) * lh) / 2;
+    var t = svgEl('text', {
+      x: cx,
+      y: startY,
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+      'font-size': size,
+      'font-weight': fontWeight || '600'
+    });
+    for (var i = 0; i < lines.length; i++) {
+      var span = svgEl('tspan', { x: cx, y: startY + i * lh });
+      span.textContent = lines[i];
+      t.appendChild(span);
+    }
+    parent.appendChild(t);
+  }
+
+  function drawEdgeLabel(parent, cx, cy, text) {
+    var w = Math.max(30, text.length * 7.2 + 12);
+    var h = 18;
+    parent.appendChild(svgEl('rect', {
+      x: cx - w / 2,
+      y: cy - h / 2,
+      width: w,
+      height: h,
+      rx: 4,
+      fill: G.WHITE
+    }));
+    drawCenteredText(parent, cx, cy, [text], 11.5, '700');
+  }
+
+  function drawArrowPath(parent, d, dashed) {
+    var attrs = {
+      d: d,
+      fill: 'none',
+      stroke: G.INK,
+      'stroke-width': 1.7,
+      'stroke-linejoin': 'round',
+      'stroke-linecap': 'round',
+      'marker-end': 'url(#lf-arrow)'
+    };
+    if (dashed) attrs['stroke-dasharray'] = '6 4';
+    parent.appendChild(svgEl('path', attrs));
+  }
+
+  function drawLinePath(parent, d, dashed) {
+    var attrs = {
+      d: d,
+      fill: 'none',
+      stroke: G.INK,
+      'stroke-width': 1.7,
+      'stroke-linejoin': 'round',
+      'stroke-linecap': 'round'
+    };
+    if (dashed) attrs['stroke-dasharray'] = '6 4';
+    parent.appendChild(svgEl('path', attrs));
+  }
+
+  function drawRectNode(parent, x, y, box, isSubtle) {
+    parent.appendChild(svgEl('rect', {
+      x: x,
+      y: y,
+      width: box.width,
+      height: box.height,
+      rx: 5,
+      fill: isSubtle ? '#f9fafb' : G.WHITE,
+      stroke: G.INK,
+      'stroke-width': 1.7
+    }));
+    drawCenteredText(parent, x + box.width / 2, y + box.height / 2, box.lines, G.FONT_SIZE, '600');
+  }
+
+  function drawPillNode(parent, x, y, box) {
+    parent.appendChild(svgEl('rect', {
+      x: x,
+      y: y,
+      width: box.width,
+      height: box.height,
+      rx: box.height / 2,
+      ry: box.height / 2,
+      fill: G.WHITE,
+      stroke: G.INK,
+      'stroke-width': 1.8
+    }));
+    drawCenteredText(parent, x + box.width / 2, y + box.height / 2, box.lines, G.FONT_SIZE, '700');
+  }
+
+  function drawDiamondNode(parent, cx, y, dia) {
+    var cy = y + dia.height / 2;
+    var hw = dia.width / 2;
+    var hh = dia.height / 2;
+    var pts = [
+      cx + ',' + y,
+      (cx + hw) + ',' + cy,
+      cx + ',' + (y + dia.height),
+      (cx - hw) + ',' + cy
+    ].join(' ');
+    parent.appendChild(svgEl('polygon', {
+      points: pts,
+      fill: G.WHITE,
+      stroke: G.INK,
+      'stroke-width': 1.8,
+      'stroke-linejoin': 'round'
+    }));
+    drawCenteredText(parent, cx, cy, dia.lines, 12.5, '700');
+  }
+
+  function drawStageBox(parent, x, y, w, h, title, dashed) {
+    var attrs = {
+      x: x,
+      y: y,
+      width: w,
+      height: h,
+      rx: 8,
+      fill: G.WHITE,
+      stroke: G.INK,
+      'stroke-width': 1.7
+    };
+    if (dashed) attrs['stroke-dasharray'] = '7 5';
+    parent.appendChild(svgEl('rect', attrs));
+
+    // Clean top title band
+    parent.appendChild(svgEl('rect', {
+      x: x + 1,
+      y: y + 1,
+      width: w - 2,
+      height: 29,
+      rx: 7,
+      fill: G.MUTED_BG
+    }));
+    parent.appendChild(svgEl('line', {
+      x1: x,
+      y1: y + 30,
+      x2: x + w,
+      y2: y + 30,
+      stroke: G.INK,
+      'stroke-width': 1.2
+    }));
+
+    var titleEl = svgEl('text', {
+      x: x + 12,
+      y: y + 16,
+      'dominant-baseline': 'central',
+      'font-size': 11.5,
+      'font-weight': '800',
+      'letter-spacing': '0.04em'
+    });
+    titleEl.textContent = title;
+    parent.appendChild(titleEl);
+  }
+
+  // ---- Recursive chain renderer ----
+  function renderMeasuredNode(parent, m, originX, originY) {
+    if (m.kind === 'action') {
+      drawRectNode(parent, originX, originY, m.box, m.node.blockType === 'flag_reset');
+      return;
+    }
+
+    if (m.kind === 'action-group') {
+      var cx = originX + m.spineX;
+      drawRectNode(parent, cx - m.box.width / 2, originY, m.box, false);
+      var childTop = originY + m.box.height + 16;
+      var childOriginX = cx - m.childM.spineX;
+      drawArrowPath(parent, 'M ' + cx + ' ' + (originY + m.box.height) + ' L ' + cx + ' ' + (childTop - 2), false);
+      renderMeasuredChain(parent, m.childM, childOriginX, childTop);
+      return;
+    }
+
+    if (m.kind === 'decision-empty') {
+      drawDiamondNode(parent, originX + m.spineX, originY, m.dia);
+      return;
+    }
+
+    if (m.kind === 'decision-one') {
+      var dCx = originX + m.spineX;
+      var dCy = originY + m.dia.height / 2;
+      drawDiamondNode(parent, dCx, originY, m.dia);
+
+      var sideOriginX = originX + m.sideX;
+      var sideSpineX = sideOriginX + m.sideM.spineX;
+      var sideTopY = originY + m.sideTopOffset;
+      var mergeY = originY + m.height;
+
+      // Side branch (Sim) going right from diamond right vertex, then down into chain
+      drawArrowPath(
+        parent,
+        'M ' + (dCx + m.dia.width / 2) + ' ' + dCy +
+        ' L ' + sideSpineX + ' ' + dCy +
+        ' L ' + sideSpineX + ' ' + (sideTopY - 2),
+        false
+      );
+      drawEdgeLabel(
+        parent,
+        (dCx + m.dia.width / 2 + sideSpineX) / 2,
+        dCy,
+        m.sideIsYes ? m.node.yesLabel : m.node.noLabel
+      );
+
+      renderMeasuredChain(parent, m.sideM, sideOriginX, sideTopY);
+
+      // Rejoin line from bottom of side chain back left into main vertical spine
+      var sideBottomY = sideTopY + m.sideM.height;
+      var joinY = mergeY - 8;
+      drawArrowPath(
+        parent,
+        'M ' + sideSpineX + ' ' + sideBottomY +
+        ' L ' + sideSpineX + ' ' + joinY +
+        ' L ' + (dCx + 3) + ' ' + joinY,
+        false
+      );
+
+      // Main downward spine (Não) going straight down from bottom vertex to mergeY
+      drawLinePath(parent, 'M ' + dCx + ' ' + (originY + m.dia.height) + ' L ' + dCx + ' ' + mergeY, false);
+      drawEdgeLabel(
+        parent,
+        dCx,
+        originY + m.dia.height + 16,
+        m.sideIsYes ? m.node.noLabel : m.node.yesLabel
+      );
+      return;
+    }
+
+    if (m.kind === 'decision-two') {
+      var cx2 = originX + m.spineX;
+      var cy2 = originY + m.dia.height / 2;
+      drawDiamondNode(parent, cx2, originY, m.dia);
+
+      var yesOriginX = originX + m.shiftX;
+      var noOriginX = yesOriginX + m.yesM.width + (m.colGap || G.COL_GAP);
+      var yesSpineX = yesOriginX + m.yesM.spineX;
+      var noSpineX = noOriginX + m.noM.spineX;
+      var branchTopY = originY + m.dia.height + G.BRANCH_DROP;
+      var mergeY2 = originY + m.height;
+      var joinY2 = mergeY2 - 8;
+
+      // Left branch (Sim)
+      var leftVertexX = cx2 - m.dia.width / 2;
+      drawArrowPath(
+        parent,
+        'M ' + leftVertexX + ' ' + cy2 +
+        ' L ' + yesSpineX + ' ' + cy2 +
+        ' L ' + yesSpineX + ' ' + (branchTopY - 2),
+        false
+      );
+      if (Math.abs(leftVertexX - yesSpineX) >= 48) {
+        drawEdgeLabel(parent, (leftVertexX + yesSpineX) / 2, cy2, m.node.yesLabel);
+      } else {
+        drawEdgeLabel(parent, yesSpineX, (cy2 + branchTopY) / 2, m.node.yesLabel);
+      }
+      renderMeasuredChain(parent, m.yesM, yesOriginX, branchTopY);
+
+      // Right branch (Não / Solto)
+      var rightVertexX = cx2 + m.dia.width / 2;
+      drawArrowPath(
+        parent,
+        'M ' + rightVertexX + ' ' + cy2 +
+        ' L ' + noSpineX + ' ' + cy2 +
+        ' L ' + noSpineX + ' ' + (branchTopY - 2),
+        false
+      );
+      if (Math.abs(noSpineX - rightVertexX) >= 48) {
+        drawEdgeLabel(parent, (rightVertexX + noSpineX) / 2, cy2, m.node.noLabel);
+      } else {
+        drawEdgeLabel(parent, noSpineX, (cy2 + branchTopY) / 2, m.node.noLabel);
+      }
+      renderMeasuredChain(parent, m.noM, noOriginX, branchTopY);
+
+      // Merge both branches back to cx2
+      var yesBot = branchTopY + m.yesM.height;
+      var noBot = branchTopY + m.noM.height;
+      drawLinePath(parent, 'M ' + yesSpineX + ' ' + yesBot + ' L ' + yesSpineX + ' ' + joinY2 + ' L ' + cx2 + ' ' + joinY2, false);
+      drawLinePath(parent, 'M ' + noSpineX + ' ' + noBot + ' L ' + noSpineX + ' ' + joinY2 + ' L ' + cx2 + ' ' + joinY2, false);
+      drawLinePath(parent, 'M ' + cx2 + ' ' + joinY2 + ' L ' + cx2 + ' ' + mergeY2, false);
+      return;
+    }
+
+    if (m.kind === 'repeat') {
+      // Dashed inner container + left return arrow
+      parent.appendChild(svgEl('rect', {
+        x: originX,
+        y: originY,
+        width: m.width,
+        height: m.height,
+        rx: 6,
+        fill: G.WHITE,
+        stroke: G.INK,
+        'stroke-width': 1.5,
+        'stroke-dasharray': '5 4'
+      }));
+      parent.appendChild(svgEl('rect', {
+        x: originX + 1,
+        y: originY + 1,
+        width: m.width - 2,
+        height: G.REPEAT_HEADER_H - 2,
+        rx: 5,
+        fill: G.MUTED_BG
+      }));
+      var repText = svgEl('text', {
+        x: originX + 10,
+        y: originY + G.REPEAT_HEADER_H / 2,
+        'dominant-baseline': 'central',
+        'font-size': 11.5,
+        'font-weight': '700'
+      });
+      repText.textContent = m.node.label;
+      parent.appendChild(repText);
+
+      if (m.bodyM) {
+        var bOriginX = originX + m.innerLeft;
+        var bTopY = originY + G.REPEAT_HEADER_H + G.REPEAT_PAD;
+        var bSpineX = bOriginX + m.bodyM.spineX;
+        var bBotY = bTopY + m.bodyM.height;
+        renderMeasuredChain(parent, m.bodyM, bOriginX, bTopY);
+
+        var leftTrackX = originX + 14;
+        var retBottomY = bBotY + 12;
+        var retTopY = bTopY + 14;
+        drawArrowPath(
+          parent,
+          'M ' + bSpineX + ' ' + bBotY +
+          ' L ' + bSpineX + ' ' + retBottomY +
+          ' L ' + leftTrackX + ' ' + retBottomY +
+          ' L ' + leftTrackX + ' ' + retTopY +
+          ' L ' + (bOriginX - 4) + ' ' + retTopY,
+          true
+        );
+      }
+    }
+  }
+
+  function renderMeasuredChain(parent, chainM, originX, originY) {
+    var cursorY = originY;
+    var spineX = originX + chainM.spineX;
+    for (var i = 0; i < chainM.items.length; i++) {
+      var item = chainM.items[i];
+      var itemX = spineX - item.spineX;
+      if (i > 0) {
+        drawArrowPath(parent, 'M ' + spineX + ' ' + (cursorY - G.V_GAP) + ' L ' + spineX + ' ' + (cursorY - 2), false);
+      }
+      renderMeasuredNode(parent, item, itemX, cursorY);
+      cursorY += item.height + G.V_GAP;
+    }
+  }
+
+  // ---- Full diagram assembly (SETUP + optional IRQ + LOOP) ----
+  function buildFlowchartSvg(data) {
+    // 1. Measure SETUP container
+    var setupBoxes = [];
+    var setupMaxW = 190;
+    var startPill = measurePillBox(data.startNode);
+    setupMaxW = Math.max(setupMaxW, startPill.width);
+
+    var setupItems = (data.setup && data.setup.items) ? data.setup.items : [];
+    var setupChainH = startPill.height;
+    for (var i = 0; i < setupItems.length; i++) {
+      var sb = measureRectBox(setupItems[i], 160, 240, 28);
+      setupBoxes.push(sb);
+      if (sb.width > setupMaxW) setupMaxW = sb.width;
+      setupChainH += 18 + sb.height;
+    }
+    var setupW = Math.max(220, setupMaxW + G.STAGE_PAD_X * 2);
+    var setupH = G.STAGE_PAD_TOP + setupChainH + G.STAGE_PAD_BOTTOM;
+
+    // 2. Measure optional INTERRUPÇÃO (IRQ) container
+    var hasIrq = !!(data.interrupts && data.interrupts.hasInterrupts);
+    var irqRows = [];
+    var irqW = 0;
+    var irqH = 0;
+    if (hasIrq) {
+      var maxRowW = 240;
+      var rowsH = 0;
+      for (var k = 0; k < data.interrupts.items.length; k++) {
+        var it = data.interrupts.items[k];
+        var leftB = measureRectBox(it.trigger, 130, 175, 20);
+        var rightB = measureRectBox(it.action, 110, 175, 20);
+        var rowH = Math.max(leftB.height, rightB.height);
+        var rowW = leftB.width + 36 + rightB.width;
+        if (rowW > maxRowW) maxRowW = rowW;
+        irqRows.push({ left: leftB, right: rightB, h: rowH, w: rowW });
+        rowsH += rowH + (k > 0 ? 14 : 0);
+      }
+      irqW = maxRowW + G.STAGE_PAD_X * 2;
+      irqH = G.STAGE_PAD_TOP + rowsH + G.STAGE_PAD_BOTTOM;
+    }
+
+    // Align top band heights neatly when both SETUP and IRQ appear
+    var topBandH = hasIrq ? Math.max(setupH, irqH) : setupH;
+    var topBandW = hasIrq ? (setupW + G.TOP_ROW_GAP + irqW) : setupW;
+
+    // 3. Measure LOOP container
+    var loopNodes = (data.loop && data.loop.nodes) ? data.loop.nodes : [];
+    var loopChainM = loopNodes.length ? measureChain(loopNodes) : { items: [], spineX: 80, width: 160, height: 36 };
+    var endPill = null;
+    if (data.loop.repeatsForever && data.loop.pauseLabel) {
+      endPill = measurePillBox(data.loop.pauseLabel);
+    } else if (!data.loop.repeatsForever && data.loop.endLabel) {
+      endPill = measurePillBox(data.loop.endLabel);
+    }
+
+    var leftGutter = data.loop.repeatsForever ? G.LOOP_GUTTER : 0;
+    var topStem = (data.loop.repeatsForever && loopNodes.length) ? G.LOOP_TOP_STEM : 0;
+    var loopInnerSpine = Math.max(loopChainM.spineX, endPill ? endPill.width / 2 : 0);
+    var loopInnerRight = Math.max(
+      loopInnerSpine - loopChainM.spineX + loopChainM.width,
+      endPill ? (loopInnerSpine + endPill.width / 2) : 0
     );
+    var loopInnerH = topStem + loopChainM.height + (endPill ? (G.V_GAP + endPill.height) : 0);
+    var loopW = Math.max(320, leftGutter + loopInnerRight + G.STAGE_PAD_X * 2);
+    var loopH = G.STAGE_PAD_TOP + loopInnerH + G.STAGE_PAD_BOTTOM + (data.loop.repeatsForever ? 16 : 0);
 
-    if (loopData.nodes && loopData.nodes.length) {
-      shell.body.appendChild(renderChain(loopData.nodes, loopData));
-    } else {
-      var empty = document.createElement('div');
-      empty.className = 'lf-branch-empty';
-      empty.textContent = loopData.emptyAction;
-      shell.body.appendChild(empty);
+    // 4. Overall SVG canvas dimensions
+    var canvasW = Math.max(topBandW, loopW) + G.OUTER_PAD * 2;
+    var canvasH = G.OUTER_PAD + topBandH + G.BAND_GAP + loopH + G.OUTER_PAD;
+
+    var svg = svgEl('svg', {
+      class: 'lf-svg',
+      width: canvasW,
+      height: canvasH,
+      viewBox: '0 0 ' + canvasW + ' ' + canvasH,
+      role: 'img',
+      'aria-label': uiText().modalTitle
+    });
+
+    // Crisp black arrowhead definition
+    var defs = svgEl('defs');
+    var marker = svgEl('marker', {
+      id: 'lf-arrow',
+      viewBox: '0 0 10 10',
+      refX: 8.5,
+      refY: 5,
+      markerWidth: 7,
+      markerHeight: 7,
+      orient: 'auto-start-reverse'
+    });
+    marker.appendChild(svgEl('path', { d: 'M 0 1 L 9 5 L 0 9 z', fill: G.INK }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    // Pure white backdrop
+    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: canvasW, height: canvasH, fill: G.WHITE }));
+
+    // Positions
+    var topOriginX = (canvasW - topBandW) / 2;
+    var setupX = topOriginX;
+    var setupY = G.OUTER_PAD;
+    var loopX = (canvasW - loopW) / 2;
+    var loopY = G.OUTER_PAD + topBandH + G.BAND_GAP;
+
+    // Draw SETUP stage
+    drawStageBox(svg, setupX, setupY, setupW, topBandH, data.setup.title, false);
+    var setupCenterX = setupX + setupW / 2;
+    var sCursorY = setupY + G.STAGE_PAD_TOP + (topBandH - setupH) / 2;
+    drawPillNode(svg, setupCenterX - startPill.width / 2, sCursorY, startPill);
+    sCursorY += startPill.height;
+
+    for (var s = 0; s < setupBoxes.length; s++) {
+      drawArrowPath(svg, 'M ' + setupCenterX + ' ' + sCursorY + ' L ' + setupCenterX + ' ' + (sCursorY + 16), false);
+      sCursorY += 18;
+      drawRectNode(svg, setupCenterX - setupBoxes[s].width / 2, sCursorY, setupBoxes[s], false);
+      sCursorY += setupBoxes[s].height;
     }
 
-    var footer = document.createElement('div');
-    footer.className = 'lf-loop-footer ' + (loopData.repeatsForever ? 'is-repeat' : 'is-finish');
-    footer.textContent = (loopData.repeatsForever ? '↺ ' : '🏁 ') + loopData.repeatFooter;
-    shell.body.appendChild(footer);
+    // Draw optional IRQ stage
+    var irqX = setupX + setupW + G.TOP_ROW_GAP;
+    if (hasIrq) {
+      drawStageBox(svg, irqX, setupY, irqW, topBandH, data.interrupts.title, true);
+      var rY = setupY + G.STAGE_PAD_TOP + (topBandH - irqH) / 2;
+      for (var r = 0; r < irqRows.length; r++) {
+        var row = irqRows[r];
+        var rStartX = irqX + (irqW - row.w) / 2;
+        var midY = rY + row.h / 2;
+        drawRectNode(svg, rStartX, midY - row.left.height / 2, row.left, false);
+        drawArrowPath(
+          svg,
+          'M ' + (rStartX + row.left.width) + ' ' + midY +
+          ' L ' + (rStartX + row.left.width + 34) + ' ' + midY,
+          false
+        );
+        drawRectNode(svg, rStartX + row.left.width + 36, midY - row.right.height / 2, row.right, true);
+        rY += row.h + 14;
+      }
+    }
 
-    return shell.section;
+    // Draw LOOP stage
+    drawStageBox(svg, loopX, loopY, loopW, loopH, data.loop.title, false);
+
+    // Center the inner flow inside LOOP (preserving left gutter for return arrow)
+    var contentAreaLeft = loopX + G.STAGE_PAD_X + leftGutter;
+    var contentAreaW = loopW - G.STAGE_PAD_X * 2 - leftGutter;
+    var extraCenter = Math.max(0, (contentAreaW - loopInnerRight) / 2);
+    var loopSpineX = contentAreaLeft + extraCenter + loopInnerSpine;
+    var chainOriginX = loopSpineX - loopChainM.spineX;
+    var chainTopY = loopY + G.STAGE_PAD_TOP + topStem;
+
+    if (loopNodes.length) {
+      if (topStem > 0) {
+        drawArrowPath(svg, 'M ' + loopSpineX + ' ' + (loopY + 30) + ' L ' + loopSpineX + ' ' + (chainTopY - 2), false);
+      }
+      renderMeasuredChain(svg, loopChainM, chainOriginX, chainTopY);
+    }
+
+    var flowBottomY = chainTopY + loopChainM.height;
+    if (endPill) {
+      var pillTopY = flowBottomY + G.V_GAP;
+      drawArrowPath(svg, 'M ' + loopSpineX + ' ' + flowBottomY + ' L ' + loopSpineX + ' ' + (pillTopY - 2), false);
+      drawPillNode(svg, loopSpineX - endPill.width / 2, pillTopY, endPill);
+      flowBottomY = pillTopY + endPill.height;
+    }
+
+    // Left-gutter return arrow for infinite loops (enters stem right above first node)
+    if (data.loop.repeatsForever && loopNodes.length) {
+      var trackX = loopX + 34;
+      var bottomTurnY = flowBottomY + 14;
+      var returnTargetY = chainTopY - 14;
+      drawArrowPath(
+        svg,
+        'M ' + loopSpineX + ' ' + flowBottomY +
+        ' L ' + loopSpineX + ' ' + bottomTurnY +
+        ' L ' + trackX + ' ' + bottomTurnY +
+        ' L ' + trackX + ' ' + returnTargetY +
+        ' L ' + (loopSpineX - 3) + ' ' + returnTargetY,
+        true
+      );
+      if (data.loop.returnLabel) {
+        drawEdgeLabel(svg, trackX, (bottomTurnY + returnTargetY) / 2, data.loop.returnLabel);
+      }
+    }
+
+    // Connector: SETUP -> LOOP
+    var midGapY = setupY + topBandH + G.BAND_GAP / 2;
+    if (Math.abs(setupCenterX - loopSpineX) < 6) {
+      drawArrowPath(svg, 'M ' + setupCenterX + ' ' + (setupY + topBandH) + ' L ' + setupCenterX + ' ' + (loopY - 2), false);
+    } else {
+      drawArrowPath(
+        svg,
+        'M ' + setupCenterX + ' ' + (setupY + topBandH) +
+        ' L ' + setupCenterX + ' ' + midGapY +
+        ' L ' + loopSpineX + ' ' + midGapY +
+        ' L ' + loopSpineX + ' ' + (loopY - 2),
+        false
+      );
+    }
+
+    // Dashed connector: INTERRUPÇÃO (IRQ) -> LOOP
+    if (hasIrq) {
+      var irqCenterX = irqX + irqW / 2;
+      var targetX = Math.min(loopX + loopW - 36, Math.max(loopX + loopW * 0.65, irqCenterX));
+      drawArrowPath(
+        svg,
+        'M ' + irqCenterX + ' ' + (setupY + topBandH) +
+        ' L ' + irqCenterX + ' ' + midGapY +
+        ' L ' + targetX + ' ' + midGapY +
+        ' L ' + targetX + ' ' + (loopY - 2),
+        true
+      );
+      drawEdgeLabel(svg, irqCenterX, setupY + topBandH + 14, data.interrupts.linkLabel);
+    }
+
+    return svg;
   }
 
+  // ---- Modal UI states & wiring ----
   function renderStateScreen(icon, titleText, bodyText) {
     var copy = uiText();
     var box = document.createElement('div');
@@ -425,7 +889,6 @@
     var modalTitle = document.getElementById('logicFlowTitle');
     var badge = document.getElementById('logicFlowBoardBadge');
     var openCodeBtn = document.getElementById('logicFlowOpenCode');
-    var toggleBtn = document.getElementById('toggleLogicFlowNotes');
     var closeBtn = document.getElementById('closeLogicFlowModal');
 
     if (trigger) {
@@ -441,10 +904,6 @@
     }
     if (openCodeBtn) {
       openCodeBtn.textContent = copy.openCodeButton;
-    }
-    if (toggleBtn) {
-      toggleBtn.textContent = state.notesVisible ? copy.hideNotes : copy.showNotes;
-      toggleBtn.setAttribute('aria-pressed', String(state.notesVisible));
     }
     if (closeBtn) {
       closeBtn.setAttribute('aria-label', copy.closeLabel);
@@ -471,29 +930,10 @@
       return;
     }
 
-    var flow = document.createElement('div');
-    flow.className = 'lf-flow' + (state.notesVisible ? '' : ' is-notes-hidden');
-
-    if (data.setup) {
-      flow.appendChild(renderSetupStage(data.setup));
-    }
-
-    if (data.interrupts && data.interrupts.hasInterrupts) {
-      flow.appendChild(createStageConnector(''));
-      flow.appendChild(renderInterruptStage(data.interrupts));
-      var linkLabel = data.loopMode === 'sequential_robot'
-        ? copy.irqRobotLinkLabel
-        : copy.irqLinkLabel;
-      flow.appendChild(createStageConnector(linkLabel));
-    } else if (data.setup && data.loop) {
-      flow.appendChild(createStageConnector(''));
-    }
-
-    if (data.loop) {
-      flow.appendChild(renderLoopStage(data.loop));
-    }
-
-    body.appendChild(flow);
+    var wrap = document.createElement('div');
+    wrap.className = 'lf-canvas-wrap';
+    wrap.appendChild(buildFlowchartSvg(data));
+    body.appendChild(wrap);
   }
 
   function openModal() {
@@ -524,7 +964,6 @@
     var trigger = document.getElementById('openLogicFlowButton');
     var modal = document.getElementById('logicFlowModal');
     var closeBtn = document.getElementById('closeLogicFlowModal');
-    var toggleNotes = document.getElementById('toggleLogicFlowNotes');
     var openCodeBtn = document.getElementById('logicFlowOpenCode');
 
     if (!trigger || !modal) return;
@@ -537,15 +976,6 @@
 
     if (closeBtn) {
       closeBtn.addEventListener('click', closeModal);
-    }
-
-    if (toggleNotes) {
-      toggleNotes.addEventListener('click', function() {
-        state.notesVisible = !state.notesVisible;
-        updateHeaderCopy();
-        var flow = modal.querySelector('.lf-flow');
-        if (flow) flow.classList.toggle('is-notes-hidden', !state.notesVisible);
-      });
     }
 
     if (openCodeBtn) {

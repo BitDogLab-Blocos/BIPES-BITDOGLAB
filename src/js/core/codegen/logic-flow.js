@@ -1,5 +1,5 @@
 // Didactic logic-flow extractor: turns workspace blocks + code structure into
-// a simple Setup -> Interrupt (IRQ) -> Loop flowchart model.
+// a concise Setup -> Interrupt (IRQ) -> Loop flowchart model.
 'use strict';
 
 (function(global) {
@@ -7,71 +7,64 @@
 
   var COPY = {
     'pt-br': {
-      setupTitle: 'SETUP',
-      setupBadge: 'Executa 1 vez ao ligar',
-      setupSummary: 'Prepara os pinos, sensores e variáveis antes do programa começar.',
-      setupDefault: 'Inicializa a placa BitDogLab com os recursos necessários.',
+      startNode: 'Início',
+      setupTitle: 'SETUP (1× ao ligar)',
+      setupDefault: 'Inicializa placa BitDogLab',
+      setupFlagsPrefix: 'Avisos: ',
+      setupVarsPrefix: 'Variáveis: ',
       irqTitle: 'INTERRUPÇÃO (IRQ)',
-      irqBadge: 'Acontece na hora',
-      irqSummary: 'O hardware avisa o programa instantaneamente quando o evento ocorre, sem travar o loop.',
-      irqButtonTrigger: 'Botão %1 pressionado',
-      irqButtonAction: 'Ativa aviso = 1 (flag)',
-      irqButtonNote: 'Filtro de 200 ms contra cliques repetidos',
-      irqRobotTrigger: 'Botão B pressionado durante a missão',
-      irqRobotAction: 'Cancela a missão na hora e para os motores',
-      irqRobotNote: 'Interrupção de segurança imediata (hard IRQ)',
-      irqDisplayButtonsTrigger: 'Botões A, B, C ou Joystick',
-      irqDisplayButtonsAction: 'Registram cada clique instantaneamente',
-      irqDisplayButtonsNote: 'Monitoramento automático por interrupção',
-      loopWhileTitle: 'LOOP PRINCIPAL',
-      loopWhileBadge: 'Repete sem parar',
-      loopWhileSummary: 'Verifica condições e executa as ações em ciclo contínuo enquanto a placa estiver ligada.',
-      loopWhileFooter: 'Volta ao início do LOOP (pausa de 50 ms)',
+      irqLinkLoop: 'avisa o loop',
+      irqLinkRobot: 'cancela missão',
+      irqButtonTrigger: 'Botão %1 apertado',
+      irqButtonAction: '%1 = 1',
+      irqRobotTrigger: 'Botão B apertado',
+      irqRobotAction: 'Para motores e cancela',
+      irqDisplayButtonsTrigger: 'Botões A/B/C/Joy',
+      irqDisplayButtonsAction: 'Atualiza estado',
+      loopWhileTitle: 'LOOP (repete sem parar)',
+      loopWhilePause: 'Pausa 50 ms',
+      loopWhileReturn: 'repete',
       loopFiniteTitle: 'SEQUÊNCIA COM REPETIÇÃO',
-      loopFiniteBadge: 'Roda e termina',
-      loopFiniteSummary: 'Executa a repetição definida e encerra automaticamente ao concluir todas as voltas.',
-      loopFiniteFooter: 'Fim do programa',
       loopRobotTitle: 'SEQUÊNCIA DO ROBÔ',
-      loopRobotBadge: 'Passo a passo',
-      loopRobotSummary: 'Executa cada comando do percurso na ordem montada, da largada até a chegada.',
-      loopRobotFooter: 'Fim da missão (motores parados)',
       loopCustomTitle: 'LOOP DE EXECUÇÃO',
-      loopCustomBadge: 'Controle próprio',
-      loopCustomSummary: 'Executa o ciclo contínuo gerado pelos blocos de música ou animação.',
-      loopCustomFooter: 'Ciclo contínuo ativo',
       loopStaticTitle: 'CONFIGURAÇÃO FIXA',
-      loopStaticBadge: 'Mantém o estado',
-      loopStaticSummary: 'Aplica a configuração uma vez na inicialização e mantém o estado na placa.',
-      loopStaticFooter: 'Estado mantido na placa',
-      loopNoneTitle: 'FLUXO DE EXECUÇÃO',
-      loopNoneBadge: 'Etapas do programa',
-      loopNoneSummary: 'Mostra a ordem em que a placa executa os blocos montados.',
-      loopNoneFooter: 'Fim do fluxo',
-      btnQuestionIrq: 'Aviso do Botão %1 == 1?',
-      btnFlagReset: 'Zera o aviso (= 0)',
-      btnQuestionHold: 'Botão %1 está segurado?',
-      contactQuestion: 'Houve contato na conexão %1?',
-      ifQuestion: '%1?',
-      ifDefaultCondition: 'Condição é verdadeira',
-      yesFlag: 'Sim (1)',
-      noFlag: 'Não (0)',
+      loopNoneTitle: 'FLUXO DO PROGRAMA',
+      endNode: 'Fim',
+      endRobotNode: 'Fim (motores parados)',
+      btnQuestionIrq: '%1 == 1 ?',
+      btnFlagReset: '%1 = 0',
+      btnQuestionHold: 'Botão %1 segurado ?',
+      contactQuestion: 'Contato %1 ativo ?',
+      ifQuestion: '%1 ?',
+      ifDefaultCondition: 'Condição verdadeira',
       yesLabel: 'Sim',
       noLabel: 'Não',
       releasedLabel: 'Solto',
-      continueBranch: 'Segue adiante',
-      repeatTimes: 'Repetir %1 vezes',
-      repeatForever: 'Repetir para sempre',
+      repeatTimes: 'Repetir %1×',
+      repeatForever: 'Repetir sempre',
       repeatWhile: 'Enquanto %1',
       repeatUntil: 'Até %1',
-      emptyAction: 'Nenhuma ação interna',
-      emptyMessage: 'Monte alguns blocos na aba Blocos para gerar o fluxo de funcionamento.',
-      blockedMessage: 'Corrija o aviso nos blocos antes de visualizar o fluxo completo.',
-      buttonNames: {
-        A: 'A (Vermelho)',
-        B: 'B (Azul)',
-        C: 'C (Verde)',
-        JOYSTICK: 'Joystick'
-      },
+      emptyMessage: 'Monte alguns blocos na aba Blocos para gerar o fluxograma.',
+      blockedMessage: 'Corrija o aviso nos blocos antes de visualizar o fluxograma.',
+      buttonShort: { A: 'A', B: 'B', C: 'C', JOYSTICK: 'Joy' },
+      flagPrefix: 'aviso_',
+      setupPeripherals: [
+        { key: 'matrix', re: /neopixel\.NeoPixel|LED_MATRIX/, label: 'Prepara Matriz 5×5' },
+        { key: 'oled', re: /SSD1306_I2C|SH1107_I2C|\boled\s*=/, label: 'Prepara Display OLED' },
+        { key: 'buttons_irq', re: /(?:botao|button)_\w+\.irq\(/, label: 'Prepara Botões (IRQ)' },
+        { key: 'buttons', re: /(?:botao|button)_\w+\s*=\s*Pin\(/, label: 'Prepara Botões' },
+        { key: 'led', re: /(?:led_(?:vermelho|verde|azul)|(?:red|green|blue)_led)\s*=\s*PWM\(/, label: 'Prepara LED RGB' },
+        { key: 'buzzer', re: /buzzer\s*=\s*PWM\(/, label: 'Prepara Buzzer' },
+        { key: 'joystick', re: /joystick_[xy]\s*=\s*ADC\(/, label: 'Prepara Joystick' },
+        { key: 'mic', re: /(?:microfone|microphone)\s*=\s*ADC\(|ADC\(Pin\(28\)\)/, label: 'Prepara Microfone' },
+        { key: 'robot', re: /_robo_|MPU6050|motor_/, label: 'Prepara Robô e Giroscópio' },
+        { key: 'servo', re: /servo\w*\s*=\s*PWM\(/, label: 'Prepara Servo motor' },
+        { key: 'dht', re: /DHT11|dht\./, label: 'Prepara Sensor DHT11' },
+        { key: 'ultra', re: /HCSR04|ultrassonico|ultrasonic|medir_distancia/, label: 'Prepara Sensor de distância' },
+        { key: 'ldr', re: /sensor_luz|light_sensor|ldr/i, label: 'Prepara Sensor de luz' },
+        { key: 'contact', re: /(?:contato|contact)_(?:dig|comum|common)/, label: 'Prepara Contatos externos' },
+        { key: 'ext_led', re: /(?:led_externo|external_led)/, label: 'Prepara LEDs externos' }
+      ],
       colourNames: {
         '#ef4444': 'vermelho',
         '#facc15': 'amarelo',
@@ -79,87 +72,80 @@
         '#3b82f6': 'azul'
       },
       robotArrows: {
-        robo_setas_iniciar: '🚩 Preparar robô e aguardar Botão A',
-        robo_setas_frente: '⬆️ Avançar 1 casa para cima',
-        robo_setas_direita: '➡️ Ir 1 casa para a direita',
-        robo_setas_esquerda: '⬅️ Ir 1 casa para a esquerda',
-        robo_setas_voltar: '⬇️ Ir 1 casa para baixo',
-        robo_setas_finalizar: '🏁 Parar robô e finalizar missão',
-        robo_setas_rosto_feliz: '😊 Mostrar rosto feliz',
-        robo_setas_rosto_triste: '😢 Mostrar rosto triste',
-        robo_setas_coracao: '❤️ Mostrar coração',
-        robo_setas_led_aceso: '💡 Acender LED',
-        robo_setas_led_piscando: '✨ Piscar LED',
-        robo_setas_bipe: '🔔 Tocar bipe',
-        robo_setas_sucesso: '🏆 Tocar som de vitória'
+        robo_setas_iniciar: 'Preparar robô (Botão A)',
+        robo_setas_frente: 'Ir 1 casa ↑',
+        robo_setas_direita: 'Ir 1 casa →',
+        robo_setas_esquerda: 'Ir 1 casa ←',
+        robo_setas_voltar: 'Ir 1 casa ↓',
+        robo_setas_finalizar: 'Finalizar missão',
+        robo_setas_rosto_feliz: 'Mostrar rosto feliz',
+        robo_setas_rosto_triste: 'Mostrar rosto triste',
+        robo_setas_coracao: 'Mostrar coração',
+        robo_setas_led_aceso: 'Acender LED',
+        robo_setas_led_piscando: 'Piscar LED',
+        robo_setas_bipe: 'Tocar bipe',
+        robo_setas_sucesso: 'Tocar som de vitória'
       }
     },
     en: {
-      setupTitle: 'SETUP',
-      setupBadge: 'Runs once on boot',
-      setupSummary: 'Prepares pins, sensors, and variables before the program begins.',
-      setupDefault: 'Initializes the BitDogLab board with the required peripherals.',
+      startNode: 'Start',
+      setupTitle: 'SETUP (once on boot)',
+      setupDefault: 'Initialize BitDogLab board',
+      setupFlagsPrefix: 'Flags: ',
+      setupVarsPrefix: 'Variables: ',
       irqTitle: 'INTERRUPT (IRQ)',
-      irqBadge: 'Triggers immediately',
-      irqSummary: 'Hardware notifies the program as soon as the event happens, without stalling the loop.',
+      irqLinkLoop: 'notifies loop',
+      irqLinkRobot: 'cancels mission',
       irqButtonTrigger: 'Button %1 pressed',
-      irqButtonAction: 'Sets flag = 1',
-      irqButtonNote: '200 ms debounce filter against double triggers',
-      irqRobotTrigger: 'Button B pressed during mission',
-      irqRobotAction: 'Cancels mission immediately and stops motors',
-      irqRobotNote: 'Immediate safety interrupt (hard IRQ)',
-      irqDisplayButtonsTrigger: 'Buttons A, B, C, or Joystick',
-      irqDisplayButtonsAction: 'Record each press immediately',
-      irqDisplayButtonsNote: 'Automatic interrupt monitoring',
-      loopWhileTitle: 'MAIN LOOP',
-      loopWhileBadge: 'Repeats forever',
-      loopWhileSummary: 'Checks conditions and runs actions continuously while the board is powered.',
-      loopWhileFooter: 'Returns to top of LOOP (50 ms pause)',
+      irqButtonAction: '%1 = 1',
+      irqRobotTrigger: 'Button B pressed',
+      irqRobotAction: 'Stop motors & cancel',
+      irqDisplayButtonsTrigger: 'Buttons A/B/C/Joy',
+      irqDisplayButtonsAction: 'Update button state',
+      loopWhileTitle: 'LOOP (repeats forever)',
+      loopWhilePause: 'Pause 50 ms',
+      loopWhileReturn: 'repeat',
       loopFiniteTitle: 'FINITE SEQUENCE',
-      loopFiniteBadge: 'Runs and finishes',
-      loopFiniteSummary: 'Runs the configured repetition and stops automatically after the last round.',
-      loopFiniteFooter: 'End of program',
       loopRobotTitle: 'ROBOT SEQUENCE',
-      loopRobotBadge: 'Step by step',
-      loopRobotSummary: 'Executes each path command in order from start to finish.',
-      loopRobotFooter: 'Mission finished (motors stopped)',
       loopCustomTitle: 'EXECUTION LOOP',
-      loopCustomBadge: 'Self-managed cycle',
-      loopCustomSummary: 'Runs the continuous loop generated by sound or animation blocks.',
-      loopCustomFooter: 'Continuous cycle active',
       loopStaticTitle: 'STATIC SETUP',
-      loopStaticBadge: 'Holds state',
-      loopStaticSummary: 'Applies the configuration once at startup and keeps the board state.',
-      loopStaticFooter: 'State held on board',
-      loopNoneTitle: 'EXECUTION FLOW',
-      loopNoneBadge: 'Program steps',
-      loopNoneSummary: 'Shows the order in which the board executes your blocks.',
-      loopNoneFooter: 'End of flow',
-      btnQuestionIrq: 'Button %1 flag == 1?',
-      btnFlagReset: 'Resets flag (= 0)',
-      btnQuestionHold: 'Is Button %1 held?',
-      contactQuestion: 'Is contact closed on %1?',
-      ifQuestion: '%1?',
-      ifDefaultCondition: 'Condition is true',
-      yesFlag: 'Yes (1)',
-      noFlag: 'No (0)',
+      loopNoneTitle: 'PROGRAM FLOW',
+      endNode: 'End',
+      endRobotNode: 'End (motors stopped)',
+      btnQuestionIrq: '%1 == 1 ?',
+      btnFlagReset: '%1 = 0',
+      btnQuestionHold: 'Button %1 held ?',
+      contactQuestion: 'Contact %1 closed ?',
+      ifQuestion: '%1 ?',
+      ifDefaultCondition: 'Condition true',
       yesLabel: 'Yes',
       noLabel: 'No',
       releasedLabel: 'Released',
-      continueBranch: 'Continue',
-      repeatTimes: 'Repeat %1 times',
+      repeatTimes: 'Repeat %1×',
       repeatForever: 'Repeat forever',
       repeatWhile: 'While %1',
       repeatUntil: 'Until %1',
-      emptyAction: 'No inner actions',
-      emptyMessage: 'Add some blocks in the Blocks tab to generate the execution flow.',
-      blockedMessage: 'Fix the block warning before viewing the full execution flow.',
-      buttonNames: {
-        A: 'A (Red)',
-        B: 'B (Blue)',
-        C: 'C (Green)',
-        JOYSTICK: 'Joystick'
-      },
+      emptyMessage: 'Add some blocks in the Blocks tab to generate the flowchart.',
+      blockedMessage: 'Fix the block warning before viewing the flowchart.',
+      buttonShort: { A: 'A', B: 'B', C: 'C', JOYSTICK: 'Joy' },
+      flagPrefix: 'flag_',
+      setupPeripherals: [
+        { key: 'matrix', re: /neopixel\.NeoPixel|LED_MATRIX/, label: 'Init 5×5 LED Matrix' },
+        { key: 'oled', re: /SSD1306_I2C|SH1107_I2C|\boled\s*=/, label: 'Init OLED Display' },
+        { key: 'buttons_irq', re: /(?:botao|button)_\w+\.irq\(/, label: 'Init Buttons (IRQ)' },
+        { key: 'buttons', re: /(?:botao|button)_\w+\s*=\s*Pin\(/, label: 'Init Buttons' },
+        { key: 'led', re: /(?:led_(?:vermelho|verde|azul)|(?:red|green|blue)_led)\s*=\s*PWM\(/, label: 'Init RGB LED' },
+        { key: 'buzzer', re: /buzzer\s*=\s*PWM\(/, label: 'Init Buzzer' },
+        { key: 'joystick', re: /joystick_[xy]\s*=\s*ADC\(/, label: 'Init Joystick' },
+        { key: 'mic', re: /(?:microfone|microphone)\s*=\s*ADC\(|ADC\(Pin\(28\)\)/, label: 'Init Microphone' },
+        { key: 'robot', re: /_robo_|MPU6050|motor_/, label: 'Init Robot & Gyro' },
+        { key: 'servo', re: /servo\w*\s*=\s*PWM\(/, label: 'Init Servo motor' },
+        { key: 'dht', re: /DHT11|dht\./, label: 'Init DHT11 sensor' },
+        { key: 'ultra', re: /HCSR04|ultrassonico|ultrasonic|medir_distancia/, label: 'Init Distance sensor' },
+        { key: 'ldr', re: /sensor_luz|light_sensor|ldr/i, label: 'Init Light sensor' },
+        { key: 'contact', re: /(?:contato|contact)_(?:dig|comum|common)/, label: 'Init External contacts' },
+        { key: 'ext_led', re: /(?:led_externo|external_led)/, label: 'Init External LEDs' }
+      ],
       colourNames: {
         '#ef4444': 'red',
         '#facc15': 'yellow',
@@ -167,19 +153,19 @@
         '#3b82f6': 'blue'
       },
       robotArrows: {
-        robo_setas_iniciar: '🚩 Prepare robot and wait for Button A',
-        robo_setas_frente: '⬆️ Move 1 cell up',
-        robo_setas_direita: '➡️ Move 1 cell right',
-        robo_setas_esquerda: '⬅️ Move 1 cell left',
-        robo_setas_voltar: '⬇️ Move 1 cell down',
-        robo_setas_finalizar: '🏁 Stop robot and finish mission',
-        robo_setas_rosto_feliz: '😊 Show happy face',
-        robo_setas_rosto_triste: '😢 Show sad face',
-        robo_setas_coracao: '❤️ Show heart',
-        robo_setas_led_aceso: '💡 Turn LED on',
-        robo_setas_led_piscando: '✨ Blink LED',
-        robo_setas_bipe: '🔔 Play beep',
-        robo_setas_sucesso: '🏆 Play victory sound'
+        robo_setas_iniciar: 'Prepare robot (Button A)',
+        robo_setas_frente: 'Move 1 cell ↑',
+        robo_setas_direita: 'Move 1 cell →',
+        robo_setas_esquerda: 'Move 1 cell ←',
+        robo_setas_voltar: 'Move 1 cell ↓',
+        robo_setas_finalizar: 'Finish mission',
+        robo_setas_rosto_feliz: 'Show happy face',
+        robo_setas_rosto_triste: 'Show sad face',
+        robo_setas_coracao: 'Show heart',
+        robo_setas_led_aceso: 'Turn LED on',
+        robo_setas_led_piscando: 'Blink LED',
+        robo_setas_bipe: 'Play beep',
+        robo_setas_sucesso: 'Play victory sound'
       }
     }
   };
@@ -198,29 +184,87 @@
     return typeof block.isEnabled === 'function' ? block.isEnabled() : true;
   }
 
-  function resolveBlockColour(block) {
-    if (!block || typeof block.getColour !== 'function') return '#4f46e5';
-    var colour = block.getColour();
-    if (typeof colour === 'string' && colour.charAt(0) === '#') {
-      return colour.toLowerCase() === '#ffffff' ? '#6d28d9' : colour;
-    }
-    var hue = Number(colour);
-    if (!isNaN(hue)) {
-      return 'hsl(' + Math.round(hue) + ', 58%, 45%)';
-    }
-    return '#4f46e5';
-  }
-
-  function cleanLabel(text) {
+  function stripEmojis(text) {
+    // Keep simple geometric arrows, remove pictographs and stopwatch symbols for clean B&W chart
     return String(text || '')
-      .replace(/\s*\btipo de display\b\s+(pequeno\s+OLED|grande\s+SH1107)/gi, '')
-      .replace(/\s*\bdisplay type\b\s+(small\s+OLED|large\s+SH1107)/gi, '')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\uFE0F]/gu, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
+  function cleanLabel(text) {
+    var cleaned = stripEmojis(text)
+      .replace(/\(\s*(?:Valor guardado em|Stored value in)\s+([^)]+?)\s*\)/gi, '$1')
+      .replace(/\s*\btipo de display\b\s+(pequeno\s+OLED|grande\s+SH1107)/gi, '')
+      .replace(/\s*\bdisplay type\b\s+(small\s+OLED|large\s+SH1107)/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return cleaned;
+  }
+
+  function getVarDisplayName(block) {
+    if (!block || typeof block.getField !== 'function') return '';
+    var field = block.getField('VAR');
+    if (field && typeof field.getText === 'function') {
+      return cleanLabel(field.getText());
+    }
+    var raw = typeof block.getFieldValue === 'function' ? block.getFieldValue('VAR') : '';
+    return cleanLabel(raw);
+  }
+
+  function describeExpr(block, copy) {
+    if (!block) return '';
+    if (block.type === 'variables_valor_guardado') {
+      return getVarDisplayName(block) || 'var';
+    }
+    if (block.type === 'math_number') {
+      return String(block.getFieldValue('NUM'));
+    }
+    if (block.type === 'logic_compare') {
+      var ops = { EQ: '=', NEQ: '≠', LT: '<', LTE: '≤', GT: '>', GTE: '≥' };
+      var op = ops[block.getFieldValue('OP')] || '=';
+      var a = describeExpr(block.getInputTargetBlock('A'), copy) || '?';
+      var b = describeExpr(block.getInputTargetBlock('B'), copy) || '?';
+      return a + ' ' + op + ' ' + b;
+    }
+    if (block.type === 'logic_operation') {
+      var lop = block.getFieldValue('OP') === 'OR' ? (copy.yesLabel === 'Sim' ? 'OU' : 'OR') : (copy.yesLabel === 'Sim' ? 'E' : 'AND');
+      var la = describeExpr(block.getInputTargetBlock('A'), copy) || '?';
+      var lb = describeExpr(block.getInputTargetBlock('B'), copy) || '?';
+      return la + ' ' + lop + ' ' + lb;
+    }
+    if (block.type === 'logic_negate') {
+      var neg = copy.yesLabel === 'Sim' ? 'NÃO ' : 'NOT ';
+      return neg + (describeExpr(block.getInputTargetBlock('BOOL'), copy) || '?');
+    }
+    return cleanLabel(typeof block.toString === 'function' ? block.toString(54) : block.type);
+  }
+
   function describeBlockText(block, copy) {
     if (!block) return '';
+    if (block.type === 'variables_guardar') {
+      var vn = getVarDisplayName(block) || 'var';
+      var vv = describeExpr(block.getInputTargetBlock('VALUE'), copy) || '0';
+      return vn + ' = ' + vv;
+    }
+    if (block.type === 'variables_alterar') {
+      var target = block.getInputTargetBlock && block.getInputTargetBlock('TARGET');
+      var an = (target && target.type === 'variables_valor_guardado')
+        ? getVarDisplayName(target)
+        : getVarDisplayName(block);
+      var av = describeExpr(block.getInputTargetBlock('VALUE'), copy) || '0';
+      return (an || 'var') + ' = ' + av;
+    }
+    if (block.type === 'variables_adicionar') {
+      var pn = getVarDisplayName(block) || 'var';
+      var pa = describeExpr(block.getInputTargetBlock('AMOUNT'), copy) || '1';
+      return pn + ' = ' + pn + ' + ' + pa;
+    }
+    if (block.type === 'variables_tirar') {
+      var mn = getVarDisplayName(block) || 'var';
+      var ma = describeExpr(block.getInputTargetBlock('AMOUNT'), copy) || '1';
+      return mn + ' = ' + mn + ' - ' + ma;
+    }
     if (copy.robotArrows[block.type]) {
       var arrowText = copy.robotArrows[block.type];
       var colorVal = typeof block.getFieldValue === 'function' ? block.getFieldValue('COR') : null;
@@ -233,79 +277,47 @@
       return arrowText;
     }
 
-    var raw = '';
-    if (typeof block.toString === 'function') {
-      raw = block.toString(96);
-    }
-    raw = cleanLabel(raw);
-    return raw || block.type;
+    var raw = typeof block.toString === 'function' ? block.toString() : block.type;
+    return cleanLabel(raw) || block.type;
   }
 
   function describeCondition(condBlock, copy) {
     if (!condBlock) return copy.ifDefaultCondition;
-    var text = cleanLabel(typeof condBlock.toString === 'function' ? condBlock.toString(72) : condBlock.type);
-    text = text.replace(/\?+$/, '').trim();
+    var text = describeExpr(condBlock, copy).replace(/\?+$/, '').trim();
     return text || copy.ifDefaultCondition;
   }
 
-  function getButtonLabel(block, copy) {
-    var code = typeof block.getFieldValue === 'function' ? block.getFieldValue('BOTAO') : '';
-    return copy.buttonNames[code] || code || 'A';
+  function getButtonShort(block, copy) {
+    var code = typeof block.getFieldValue === 'function' ? block.getFieldValue('BOTAO') : 'A';
+    return copy.buttonShort[code] || code || 'A';
+  }
+
+  function getFlagName(btnShort, copy) {
+    return copy.flagPrefix + btnShort;
   }
 
   function getLoopMeta(loopMode, copy) {
     if (loopMode === 'finite_repeat') {
-      return {
-        title: copy.loopFiniteTitle,
-        badge: copy.loopFiniteBadge,
-        summary: copy.loopFiniteSummary,
-        repeatsForever: false,
-        repeatFooter: copy.loopFiniteFooter
-      };
+      return { title: copy.loopFiniteTitle, repeatsForever: false, endLabel: copy.endNode };
     }
     if (loopMode === 'sequential_robot') {
-      return {
-        title: copy.loopRobotTitle,
-        badge: copy.loopRobotBadge,
-        summary: copy.loopRobotSummary,
-        repeatsForever: false,
-        repeatFooter: copy.loopRobotFooter
-      };
+      return { title: copy.loopRobotTitle, repeatsForever: false, endLabel: copy.endRobotNode };
     }
     if (loopMode === 'custom_loop') {
-      return {
-        title: copy.loopCustomTitle,
-        badge: copy.loopCustomBadge,
-        summary: copy.loopCustomSummary,
-        repeatsForever: true,
-        repeatFooter: copy.loopCustomFooter
-      };
+      return { title: copy.loopCustomTitle, repeatsForever: true, pauseLabel: null, returnLabel: copy.loopWhileReturn };
     }
     if (loopMode === 'static_config') {
-      return {
-        title: copy.loopStaticTitle,
-        badge: copy.loopStaticBadge,
-        summary: copy.loopStaticSummary,
-        repeatsForever: false,
-        repeatFooter: copy.loopStaticFooter
-      };
+      return { title: copy.loopStaticTitle, repeatsForever: false, endLabel: copy.endNode };
     }
     if (loopMode === 'while_true') {
       return {
         title: copy.loopWhileTitle,
-        badge: copy.loopWhileBadge,
-        summary: copy.loopWhileSummary,
         repeatsForever: true,
-        repeatFooter: copy.loopWhileFooter
+        pauseLabel: copy.loopWhilePause,
+        returnLabel: copy.loopWhileReturn
       };
     }
-    return {
-      title: copy.loopNoneTitle,
-      badge: copy.loopNoneBadge,
-      summary: copy.loopNoneSummary,
-      repeatsForever: false,
-      repeatFooter: copy.loopNoneFooter
-    };
+    return { title: copy.loopNoneTitle, repeatsForever: false, endLabel: copy.endNode };
   }
 
   function addInterrupt(registry, key, item) {
@@ -316,44 +328,44 @@
 
   function extractNode(block, copy, interrupts, stats) {
     var type = block.type;
-    var colour = resolveBlockColour(block);
 
     // 1. Button with hardware interrupt (IRQ -> flag = 1 -> checked inside loop)
     if (type === 'botao_se_apertado') {
-      var btnCode = typeof block.getFieldValue === 'function' ? block.getFieldValue('BOTAO') : 'A';
-      var btnName = getButtonLabel(block, copy);
-      addInterrupt(interrupts, 'btn_' + btnCode, {
-        trigger: format1(copy.irqButtonTrigger, btnName),
-        action: copy.irqButtonAction,
-        note: copy.irqButtonNote,
-        colour: colour
+      var btnShort = getButtonShort(block, copy);
+      var flagName = getFlagName(btnShort, copy);
+      addInterrupt(interrupts, 'btn_' + btnShort, {
+        flagName: flagName,
+        trigger: format1(copy.irqButtonTrigger, btnShort),
+        action: format1(copy.irqButtonAction, flagName)
       });
       stats.decisions += 1;
-      var doNodes = walkChain(block.getInputTargetBlock('DO'), copy, interrupts, stats);
+
+      var inner = walkChain(block.getInputTargetBlock('DO'), copy, interrupts, stats);
+      var yesNodes = [{ kind: 'action', blockType: 'flag_reset', label: format1(copy.btnFlagReset, flagName) }]
+        .concat(inner);
+
       return {
         kind: 'decision',
         blockType: type,
-        colour: colour,
         isIrq: true,
-        question: format1(copy.btnQuestionIrq, btnName),
-        flagResetNote: copy.btnFlagReset,
-        yesLabel: copy.yesFlag,
-        noLabel: copy.noFlag,
-        yesNodes: doNodes,
+        flagName: flagName,
+        question: format1(copy.btnQuestionIrq, flagName),
+        yesLabel: copy.yesLabel,
+        noLabel: copy.noLabel,
+        yesNodes: yesNodes,
         noNodes: []
       };
     }
 
     // 2. Button polled continuously inside loop (while held / released)
     if (type === 'botao_enquanto_apertado') {
-      var holdBtnName = getButtonLabel(block, copy);
+      var holdShort = getButtonShort(block, copy);
       stats.decisions += 1;
       return {
         kind: 'decision',
         blockType: type,
-        colour: colour,
         isIrq: false,
-        question: format1(copy.btnQuestionHold, holdBtnName),
+        question: format1(copy.btnQuestionHold, holdShort),
         yesLabel: copy.yesLabel,
         noLabel: copy.releasedLabel,
         yesNodes: walkChain(block.getInputTargetBlock('DO'), copy, interrupts, stats),
@@ -368,7 +380,6 @@
       return {
         kind: 'decision',
         blockType: type,
-        colour: colour,
         isIrq: false,
         question: format1(copy.contactQuestion, dig),
         yesLabel: copy.yesLabel,
@@ -385,7 +396,6 @@
       return {
         kind: 'decision',
         blockType: type,
-        colour: colour,
         isIrq: false,
         question: format1(copy.ifQuestion, condText),
         yesLabel: copy.yesLabel,
@@ -410,7 +420,6 @@
       return {
         kind: 'repeat',
         blockType: type,
-        colour: colour,
         label: format1(copy.repeatTimes, times || 'N'),
         bodyNodes: walkChain(block.getInputTargetBlock('DO'), copy, interrupts, stats)
       };
@@ -421,7 +430,6 @@
       return {
         kind: 'repeat',
         blockType: type,
-        colour: colour,
         label: copy.repeatForever,
         bodyNodes: walkChain(block.getInputTargetBlock('DO'), copy, interrupts, stats)
       };
@@ -434,35 +442,29 @@
       return {
         kind: 'repeat',
         blockType: type,
-        colour: colour,
         label: format1(mode === 'UNTIL' ? copy.repeatUntil : copy.repeatWhile, whileCond),
         bodyNodes: walkChain(block.getInputTargetBlock('DO'), copy, interrupts, stats)
       };
     }
 
-    // Special IRQ-registering action blocks (robot safety stop & button OLED monitor)
+    // Special IRQ-registering action blocks
     if (type === 'robo_setas_iniciar') {
       addInterrupt(interrupts, 'robot_stop_b', {
         trigger: copy.irqRobotTrigger,
-        action: copy.irqRobotAction,
-        note: copy.irqRobotNote,
-        colour: '#dc2626'
+        action: copy.irqRobotAction
       });
     } else if (type === 'display_mostrar_status_botoes') {
       addInterrupt(interrupts, 'display_buttons_irq', {
         trigger: copy.irqDisplayButtonsTrigger,
-        action: copy.irqDisplayButtonsAction,
-        note: copy.irqDisplayButtonsNote,
-        colour: '#ee5a24'
+        action: copy.irqDisplayButtonsAction
       });
     }
 
-    // 6. Standard action block (with optional nested statement stack if any)
+    // 6. Standard action block
     stats.actions += 1;
     var actionNode = {
       kind: 'action',
       blockType: type,
-      colour: colour,
       label: describeBlockText(block, copy)
     };
 
@@ -475,36 +477,68 @@
     return actionNode;
   }
 
-  function walkChain(firstBlock, copy, interrupts, stats) {
+  function walkChain(firstBlock, copy, interrupts, stats, setupExtras, isTopLevel) {
     var nodes = [];
     var current = firstBlock;
     while (current) {
       if (isEnabledBlock(current)) {
-        nodes.push(extractNode(current, copy, interrupts, stats));
+        // Top-level variable initialization runs once in SETUP, not inside LOOP.
+        if (isTopLevel && current.type === 'variables_guardar') {
+          if (setupExtras) setupExtras.push(describeBlockText(current, copy));
+        } else {
+          nodes.push(extractNode(current, copy, interrupts, stats));
+        }
       }
       current = typeof current.getNextBlock === 'function' ? current.getNextBlock() : null;
     }
     return nodes;
   }
 
-  function extractSetupItems(explained, copy) {
-    if (!explained || !Array.isArray(explained.cards)) {
-      return [copy.setupDefault];
-    }
-    for (var i = 0; i < explained.cards.length; i++) {
-      if (explained.cards[i].id === 'setup') {
-        var bullets = explained.cards[i].bullets || [];
-        return bullets.length ? bullets.slice() : [copy.setupDefault];
+  function extractConciseSetup(explained, interrupts, copy) {
+    var setupCode = '';
+    if (explained && Array.isArray(explained.cards)) {
+      for (var i = 0; i < explained.cards.length; i++) {
+        if (explained.cards[i].id === 'setup') {
+          setupCode = explained.cards[i].code || '';
+          break;
+        }
       }
     }
-    return [copy.setupDefault];
+
+    var items = [];
+    var hasButtonsIrq = false;
+    for (var j = 0; j < copy.setupPeripherals.length; j++) {
+      var rule = copy.setupPeripherals[j];
+      if (rule.key === 'buttons' && hasButtonsIrq) continue;
+      if (rule.re.test(setupCode)) {
+        if (rule.key === 'buttons_irq') hasButtonsIrq = true;
+        items.push(rule.label);
+      }
+    }
+
+    // Add concise flag initialization line if button IRQs exist
+    var flagNames = [];
+    for (var k = 0; k < interrupts.items.length; k++) {
+      if (interrupts.items[k].flagName) {
+        flagNames.push(interrupts.items[k].flagName + ' = 0');
+      }
+    }
+    if (flagNames.length) {
+      items.push(flagNames.join(', '));
+    }
+
+    // Detect user-created variables cleanly from workspace if available
+    if (!items.length) {
+      items.push(copy.setupDefault);
+    }
+    return items;
   }
 
   function buildFromWorkspace(workspace, lang) {
     lang = resolveLang(lang);
     var copy = COPY[lang];
-    var targetWorkspace = workspace || (Code && Code.workspace) || null;
     var boardLabel = (global.BitdogLabConfig && global.BitdogLabConfig.BOARD_NAME) || 'BitDogLab';
+    var targetWorkspace = workspace || (Code && Code.workspace) || null;
 
     if (!targetWorkspace || (typeof targetWorkspace.getAllBlocks === 'function' &&
         targetWorkspace.getAllBlocks(false).length === 0)) {
@@ -554,13 +588,12 @@
       ? targetWorkspace.getTopBlocks(true)
       : [];
     var flowNodes = [];
+    var setupVarInits = [];
 
     for (var i = 0; i < topBlocks.length; i++) {
       var top = topBlocks[i];
-      if (!isEnabledBlock(top)) continue;
-      // Ignore orphan expression/value blocks that do not execute as statements.
-      if (top.outputConnection) continue;
-      var chainNodes = walkChain(top, copy, interrupts, stats);
+      if (!isEnabledBlock(top) || top.outputConnection) continue;
+      var chainNodes = walkChain(top, copy, interrupts, stats, setupVarInits, true);
       for (var j = 0; j < chainNodes.length; j++) {
         flowNodes.push(chainNodes[j]);
       }
@@ -570,34 +603,44 @@
     var loopMode = (explained && explained.loopMode) || 'while_true';
     var loopMeta = getLoopMeta(loopMode, copy);
 
+    var setupItems = extractConciseSetup(explained, interrupts, copy);
+    if (setupVarInits.length) {
+      for (var v = 0; v < setupVarInits.length; v++) {
+        setupItems.push(setupVarInits[v]);
+      }
+    } else if (typeof targetWorkspace.getAllVariables === 'function') {
+      var userVars = targetWorkspace.getAllVariables()
+        .map(function(vb) { return vb && vb.name ? String(vb.name) : ''; })
+        .filter(Boolean);
+      if (userVars.length) {
+        setupItems.push(copy.setupVarsPrefix + userVars.join(', '));
+      }
+    }
+
     return {
       lang: lang,
       boardLabel: (explained && explained.boardLabel) || boardLabel,
       isEmpty: false,
       blocked: false,
       loopMode: loopMode,
+      startNode: copy.startNode,
       setup: {
         title: copy.setupTitle,
-        badge: copy.setupBadge,
-        summary: copy.setupSummary,
-        items: extractSetupItems(explained, copy)
+        items: setupItems
       },
       interrupts: {
         hasInterrupts: interrupts.items.length > 0,
         title: copy.irqTitle,
-        badge: copy.irqBadge,
-        summary: copy.irqSummary,
+        linkLabel: loopMode === 'sequential_robot' ? copy.irqLinkRobot : copy.irqLinkLoop,
         items: interrupts.items
       },
       loop: {
         mode: loopMode,
         title: loopMeta.title,
-        badge: loopMeta.badge,
-        summary: loopMeta.summary,
         repeatsForever: loopMeta.repeatsForever,
-        repeatFooter: loopMeta.repeatFooter,
-        emptyAction: copy.emptyAction,
-        continueBranch: copy.continueBranch,
+        pauseLabel: loopMeta.pauseLabel || null,
+        returnLabel: loopMeta.returnLabel || null,
+        endLabel: loopMeta.endLabel || null,
         nodes: flowNodes
       },
       stats: stats
@@ -605,8 +648,7 @@
   }
 
   var api = {
-    buildFromWorkspace: buildFromWorkspace,
-    resolveBlockColour: resolveBlockColour
+    buildFromWorkspace: buildFromWorkspace
   };
 
   global.LogicFlow = api;
