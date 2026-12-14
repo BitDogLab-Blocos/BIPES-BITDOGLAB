@@ -57,9 +57,10 @@
         { key: 'buzzer', re: /buzzer\s*=\s*PWM\(/, label: 'Prepara Buzzer' },
         { key: 'joystick', re: /joystick_[xy]\s*=\s*ADC\(/, label: 'Prepara Joystick' },
         { key: 'mic', re: /(?:microfone|microphone)\s*=\s*ADC\(|ADC\(Pin\(28\)\)/, label: 'Prepara Microfone' },
-        { key: 'robot', re: /_robo_|MPU6050|motor_/, label: 'Prepara Robô e Giroscópio' },
+        { key: 'robot', re: /_robo_|motor_/, label: 'Prepara Robô e Giroscópio' },
+        { key: 'mpu6050', re: /_mpu6050|MPU6050/i, label: 'Prepara Sensor MPU6050' },
         { key: 'servo', re: /servo\w*\s*=\s*PWM\(/, label: 'Prepara Servo motor' },
-        { key: 'dht', re: /DHT11|dht\./, label: 'Prepara Sensor DHT11' },
+        { key: 'dht', re: /_dht11_|DHT11|dht\./i, label: 'Prepara Sensor DHT11' },
         { key: 'ultra', re: /HCSR04|ultrassonico|ultrasonic|medir_distancia/, label: 'Prepara Sensor de distância' },
         { key: 'ldr', re: /sensor_luz|light_sensor|ldr/i, label: 'Prepara Sensor de luz' },
         { key: 'contact', re: /(?:contato|contact)_(?:dig|comum|common)/, label: 'Prepara Contatos externos' },
@@ -138,9 +139,10 @@
         { key: 'buzzer', re: /buzzer\s*=\s*PWM\(/, label: 'Init Buzzer' },
         { key: 'joystick', re: /joystick_[xy]\s*=\s*ADC\(/, label: 'Init Joystick' },
         { key: 'mic', re: /(?:microfone|microphone)\s*=\s*ADC\(|ADC\(Pin\(28\)\)/, label: 'Init Microphone' },
-        { key: 'robot', re: /_robo_|MPU6050|motor_/, label: 'Init Robot & Gyro' },
+        { key: 'robot', re: /_robo_|motor_/, label: 'Init Robot & Gyro' },
+        { key: 'mpu6050', re: /_mpu6050|MPU6050/i, label: 'Init MPU6050 sensor' },
         { key: 'servo', re: /servo\w*\s*=\s*PWM\(/, label: 'Init Servo motor' },
-        { key: 'dht', re: /DHT11|dht\./, label: 'Init DHT11 sensor' },
+        { key: 'dht', re: /_dht11_|DHT11|dht\./i, label: 'Init DHT11 sensor' },
         { key: 'ultra', re: /HCSR04|ultrassonico|ultrasonic|medir_distancia/, label: 'Init Distance sensor' },
         { key: 'ldr', re: /sensor_luz|light_sensor|ldr/i, label: 'Init Light sensor' },
         { key: 'contact', re: /(?:contato|contact)_(?:dig|comum|common)/, label: 'Init External contacts' },
@@ -195,8 +197,16 @@
   function cleanLabel(text) {
     var cleaned = stripEmojis(text)
       .replace(/\(\s*(?:Valor guardado em|Stored value in)\s+([^)]+?)\s*\)/gi, '$1')
-      .replace(/\s*\btipo de display\b\s+(pequeno\s+OLED|grande\s+SH1107)/gi, '')
-      .replace(/\s*\bdisplay type\b\s+(small\s+OLED|large\s+SH1107)/gi, '')
+      // Strip hardware wiring / I2C / pin configuration suffixes from flowchart labels
+      .replace(/\s*TRIG\/SCL\s+\d+\s+ECHO\/SDA\s+\d+/gi, '')
+      .replace(/\s*SCL\s+(?:Conexão|Connection)\s+\d+\s+SDA\s+(?:Conexão|Connection)\s+\d+/gi, '')
+      .replace(/\s*\(I2C[01]\)/gi, '')
+      .replace(/(Nível de luz \(%\)|Light level \(%\)|Temperatura DHT11|DHT11 temperature|Umidade DHT11|DHT11 humidity)\s+(?:na\s+Conexão|on\s+Connection)\s+\d+/gi, '$1')
+      // Strip display hardware model/size selectors across OLED, DHT11, LDR, HC-SR04, MPU6050
+      .replace(/\s*\b(?:tipo de display|tamanho da tela|tela)\b\s+(?:pequen[oa]\s+OLED|grande\s+SH1107)/gi, '')
+      .replace(/\s*\b(?:display type|screen size|screen)\b\s+(?:small\s+OLED|large\s+SH1107)/gi, '')
+      .replace(/\(\s+/g, '(')
+      .replace(/\s+\)/g, ')')
       .replace(/\s+/g, ' ')
       .trim();
     return cleaned;
@@ -237,7 +247,12 @@
       var neg = copy.yesLabel === 'Sim' ? 'NÃO ' : 'NOT ';
       return neg + (describeExpr(block.getInputTargetBlock('BOOL'), copy) || '?');
     }
-    return cleanLabel(typeof block.toString === 'function' ? block.toString(54) : block.type);
+    if (block.type === 'ldr_valor' || block.type === 'dht11_temperatura' || block.type === 'dht11_umidade') {
+      return cleanLabel(typeof block.toString === 'function' ? block.toString() : block.type)
+        .replace(/\s+(?:na\s+Conexão|on\s+Connection)\s+\d+/gi, '')
+        .trim();
+    }
+    return cleanLabel(typeof block.toString === 'function' ? block.toString() : block.type);
   }
 
   function describeBlockText(block, copy) {
@@ -507,11 +522,14 @@
 
     var items = [];
     var hasButtonsIrq = false;
+    var hasRobot = false;
     for (var j = 0; j < copy.setupPeripherals.length; j++) {
       var rule = copy.setupPeripherals[j];
       if (rule.key === 'buttons' && hasButtonsIrq) continue;
+      if (rule.key === 'mpu6050' && hasRobot) continue;
       if (rule.re.test(setupCode)) {
         if (rule.key === 'buttons_irq') hasButtonsIrq = true;
+        if (rule.key === 'robot') hasRobot = true;
         items.push(rule.label);
       }
     }
