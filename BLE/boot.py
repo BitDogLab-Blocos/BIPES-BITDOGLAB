@@ -206,6 +206,13 @@ def start_ble_boot():
     if bluetooth is None:
         return
 
+    # Enable Ctrl+C (0x03) KeyboardInterrupt during boot.py so WebSerial/BIPES
+    # can interrupt the boot window immediately without waiting 10s.
+    try:
+        micropython.kbd_intr(3)
+    except Exception:
+        pass
+
     btn_a = Pin(5, Pin.IN, Pin.PULL_UP)
     btn_b = Pin(6, Pin.IN, Pin.PULL_UP)
 
@@ -304,9 +311,9 @@ def start_ble_boot():
         while not state["done"]:
             if usb_poll is not None and usb_poll.poll(0):
                 ch = sys.stdin.read(1)
-                if ch in ("\x03", "\x01"):
+                if ch in ("\x03", "\x01", "\x04"):
                     interrupted_by_usb = True
-                    raise KeyboardInterrupt
+                    break
 
             now = time.ticks_ms()
 
@@ -421,6 +428,8 @@ def start_ble_boot():
                         pass
 
             time.sleep_ms(10)
+    except KeyboardInterrupt:
+        interrupted_by_usb = True
     finally:
         if state["file"] is not None:
             try:
@@ -443,4 +452,7 @@ def start_ble_boot():
             _install_background_ble(ble, tx_h, rx_h, adv_data, resp_data)
 
 
-start_ble_boot()
+try:
+    start_ble_boot()
+except KeyboardInterrupt:
+    pass
