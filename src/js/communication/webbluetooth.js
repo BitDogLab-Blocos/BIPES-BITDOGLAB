@@ -177,8 +177,15 @@
       lastDevice = device;
       return device;
     } catch (err) {
-      if (err && (err.name === 'NotFoundError' || err.name === 'AbortError')) {
+      var msg = (err && err.message) ? String(err.message) : '';
+      if (err && (err.name === 'AbortError' || (err.name === 'NotFoundError' && /cancel/i.test(msg)))) {
         throw makeError('CANCELLED', 'Bluetooth device selection cancelled.');
+      }
+      if (/globally disabled/i.test(msg)) {
+        throw makeError('GLOBALLY_DISABLED', msg);
+      }
+      if (/adapter not available/i.test(msg)) {
+        throw makeError('ADAPTER_UNAVAILABLE', msg);
       }
       throw err;
     }

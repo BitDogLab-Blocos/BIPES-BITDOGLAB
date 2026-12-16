@@ -30,6 +30,8 @@
       statusDone: 'Programa enviado e iniciado em %1 (%2 bytes)!',
       errEmpty: 'Monte alguns blocos na área de trabalho antes de enviar sem cabo.',
       errCancelled: 'Seleção Bluetooth cancelada.',
+      errGloballyDisabled: 'O Bluetooth está bloqueado nas configurações do navegador. Ative em Configurações > Privacidade e segurança > Configurações do site > Dispositivos Bluetooth.',
+      errAdapterUnavailable: 'Adaptador Bluetooth não encontrado ou desligado neste aparelho. Ligue o Bluetooth do sistema e tente novamente.',
       errGeneric: 'Falha no envio Bluetooth: %1',
       usbNotConnected: 'Conecte a BitDogLab Pico W pelo cabo USB primeiro para instalar o boot.py.',
       usbFetching: 'Carregando BLE/boot.py...',
@@ -63,6 +65,8 @@
       statusDone: 'Program uploaded and running on %1 (%2 bytes)!',
       errEmpty: 'Add some blocks to the workspace before sending wirelessly.',
       errCancelled: 'Bluetooth device selection cancelled.',
+      errGloballyDisabled: 'Bluetooth is blocked in browser settings. Enable it in Settings > Privacy and security > Site settings > Bluetooth devices.',
+      errAdapterUnavailable: 'Bluetooth adapter is off or unavailable on this device. Turn Bluetooth on and try again.',
       errGeneric: 'Bluetooth upload failed: %1',
       usbNotConnected: 'Connect your BitDogLab Pico W over USB first to install boot.py.',
       usbFetching: 'Loading BLE/boot.py...',
@@ -238,6 +242,10 @@
     } catch (err) {
       if (err && err.bleCode === 'CANCELLED') {
         setStatus(t('errCancelled'), '', 0);
+      } else if (err && err.bleCode === 'GLOBALLY_DISABLED') {
+        setStatus(t('errGloballyDisabled'), 'error', 0);
+      } else if (err && err.bleCode === 'ADAPTER_UNAVAILABLE') {
+        setStatus(t('errAdapterUnavailable'), 'error', 0);
       } else {
         setStatus(t('errGeneric', (err && err.message) || String(err)), 'error', 0);
       }
