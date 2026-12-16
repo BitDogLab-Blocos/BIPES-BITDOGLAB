@@ -21,7 +21,8 @@ RX_UUID = bluetooth.UUID("6E400002-B5A3-F393-E0A9-E50E24DCCA9E") if bluetooth el
 TX_UUID = bluetooth.UUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E") if bluetooth else None
 
 CFG_FILE = "ble_config.json"
-WAIT_MS = 10000
+WAIT_MS = 3000
+B_EXTEND_MS = 5000
 UPLOAD_WAIT_MS = 30000
 
 # RP2040 SCRATCH1 register: cleared on power-on/hard reset, preserved on soft_reset (Ctrl+D).
@@ -376,7 +377,7 @@ def start_ble_boot():
             if state["done"]:
                 break
 
-            if btn_a.value() == 0 and has_main and state["conn"] is None:
+            if btn_a.value() == 0 and state["conn"] is None:
                 break
 
             if btn_b.value() == 0 and time.ticks_diff(now, last_b) > 350 and state["conn"] is None:
@@ -388,7 +389,7 @@ def start_ble_boot():
                         oled = OledBoot(i2c, addr, mode)
                     except Exception:
                         oled = None
-                deadline = time.ticks_add(now, WAIT_MS)
+                deadline = time.ticks_add(now, B_EXTEND_MS)
                 last_sec = -1
 
             if state["conn"] is not None:
@@ -409,21 +410,14 @@ def start_ble_boot():
                         pass
             else:
                 idle_msg = "Pronto p/ envio" if upload_wakeup else "Aguardando PC.."
-                if has_main:
-                    rem = time.ticks_diff(deadline, now)
-                    if rem <= 0:
-                        break
-                    sec = (rem + 999) // 1000
-                    if oled and sec != last_sec:
-                        last_sec = sec
-                        try:
-                            oled.draw(name, idle_msg, sec)
-                        except Exception:
-                            pass
-                elif oled and last_sec != 0:
-                    last_sec = 0
+                rem = time.ticks_diff(deadline, now)
+                if rem <= 0:
+                    break
+                sec = (rem + 999) // 1000
+                if oled and sec != last_sec:
+                    last_sec = sec
                     try:
-                        oled.draw(name, idle_msg)
+                        oled.draw(name, idle_msg, sec)
                     except Exception:
                         pass
 
@@ -436,7 +430,7 @@ def start_ble_boot():
                 state["file"].close()
             except Exception:
                 pass
-        if oled is not None:
+        if oled is not None and has_main:
             try:
                 oled.clear()
             except Exception:
