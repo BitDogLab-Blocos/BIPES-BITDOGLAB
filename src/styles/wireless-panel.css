@@ -323,6 +323,86 @@
   line-height: 1.4;
 }
 
+.wireless-flags-box {
+  padding: .75rem .85rem;
+  border-radius: .65rem;
+  border: 2px solid #f59e0b;
+  background: #fffbeb;
+  color: #78350f;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.wireless-flags-box.is-ready {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #166534;
+  padding: .55rem .8rem;
+}
+
+.wireless-flags-title {
+  margin: 0;
+  font-size: .92rem;
+  font-weight: 700;
+  line-height: 1.38;
+}
+
+.wireless-flag-row {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  background: #ffffff;
+  border: 1.5px solid #fcd34d;
+  border-radius: .5rem;
+  padding: .35rem .45rem .35rem .65rem;
+}
+
+.wireless-flag-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 .8rem/1.2 monospace;
+  color: #1e293b;
+  user-select: all;
+}
+
+.wireless-flag-copy {
+  flex: 0 0 auto;
+  padding: .32rem .65rem;
+  border-radius: .4rem;
+  border: 1.5px solid #d97706;
+  background: #fef3c7;
+  color: #92400e;
+  font: 700 .78rem/1 var(--font-primary, sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.wireless-flag-copy:hover,
+.wireless-flag-copy:focus-visible {
+  background: #f59e0b;
+  color: #ffffff;
+  outline: none;
+}
+
+.wireless-flag-copy.is-copied {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.wireless-flags-step {
+  margin: 0;
+  font-size: .82rem;
+  font-weight: 600;
+  color: #92400e;
+  line-height: 1.35;
+}
+
 .wireless-btn-setup {
   display: inline-flex;
   align-items: center;

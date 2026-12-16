@@ -23,6 +23,12 @@
       boardNoBadge: '✕ Só no cabo',
       boardNoCaption: 'Não tem o quadrado cinza',
       usbHint: 'Primeira vez? Ligue no cabo USB e clique abaixo (só precisa fazer 1 vez):',
+      flagsReady: '✓ Bluetooth já está ativo no seu navegador (%1)!',
+      flagsDetected: 'Detectamos o %1. Ative o Bluetooth no navegador:',
+      flagsStep: 'Copie cada link, cole na barra de endereço, mude para Enabled e clique em Relaunch.',
+      flagsCopyBtn: 'Copiar',
+      flagsCopiedBtn: '✓ Copiado!',
+      flagsUnsupported: 'Este navegador não suporta Bluetooth. Abra a plataforma no Google Chrome, Microsoft Edge ou Brave.',
       installBootBtn: 'Configurar Bluetooth pelo cabo USB',
       removeHint: 'Vai usar só o cabo USB? Você pode remover a configuração Bluetooth para agilizar a conexão com cabo:',
       removeBootBtn: 'Remover configuração Bluetooth (cabo USB)',
@@ -76,6 +82,12 @@
       boardNoBadge: '✕ Cable only',
       boardNoCaption: 'No silver square underneath',
       usbHint: 'First time? Plug in the USB cable and click below (only needed once):',
+      flagsReady: '✓ Bluetooth is already enabled in your browser (%1)!',
+      flagsDetected: 'Detected %1. Enable Web Bluetooth in your browser:',
+      flagsStep: 'Copy each link, paste it in the address bar, set to Enabled, and click Relaunch.',
+      flagsCopyBtn: 'Copy',
+      flagsCopiedBtn: '✓ Copied!',
+      flagsUnsupported: 'This browser does not support Web Bluetooth. Open the platform in Google Chrome, Microsoft Edge, or Brave.',
       installBootBtn: 'Set up Bluetooth via USB cable',
       removeHint: 'Using USB cable only? You can remove the Bluetooth setup for faster cable connections:',
       removeBootBtn: 'Remove Bluetooth setup (USB cable)',
@@ -189,6 +201,124 @@
     if (removeBtn) removeBtn.disabled = busy;
   }
 
+  function detectBrowserFlags() {
+    var ua = (global.navigator && global.navigator.userAgent) || '';
+    var isBrave = !!(global.navigator && global.navigator.brave);
+    if (isBrave) {
+      return {
+        name: 'Brave',
+        flags: [
+          'brave://flags/#brave-web-bluetooth-api',
+          'brave://flags/#enable-experimental-web-platform-features'
+        ]
+      };
+    }
+    if (/Edg\//i.test(ua)) {
+      return {
+        name: 'Microsoft Edge',
+        flags: ['edge://flags/#enable-experimental-web-platform-features']
+      };
+    }
+    if (/OPR\//i.test(ua)) {
+      return {
+        name: 'Opera',
+        flags: ['opera://flags/#enable-experimental-web-platform-features']
+      };
+    }
+    if (/Chrome|Chromium/i.test(ua)) {
+      return {
+        name: 'Google Chrome',
+        flags: ['chrome://flags/#enable-experimental-web-platform-features']
+      };
+    }
+    return { name: '', flags: [] };
+  }
+
+  function copyFlagText(text, btn) {
+    function markCopied() {
+      btn.textContent = t('flagsCopiedBtn');
+      btn.classList.add('is-copied');
+      setTimeout(function() {
+        btn.textContent = t('flagsCopyBtn');
+        btn.classList.remove('is-copied');
+      }, 1800);
+    }
+    if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+      global.navigator.clipboard.writeText(text).then(markCopied).catch(function() {
+        fallbackCopy(text, markCopied);
+      });
+    } else {
+      fallbackCopy(text, markCopied);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (done) done();
+  }
+
+  function renderBrowserFlagsBox() {
+    var box = document.getElementById('wirelessBrowserFlagsBox');
+    if (!box) return;
+    var supported = !!(global.WebBluetoothUploader && global.WebBluetoothUploader.isSupported());
+    var info = detectBrowserFlags();
+    box.innerHTML = '';
+    box.hidden = false;
+
+    if (supported) {
+      box.classList.add('is-ready');
+      var okP = document.createElement('p');
+      okP.className = 'wireless-flags-title';
+      okP.textContent = t('flagsReady', info.name || 'Web Bluetooth');
+      box.appendChild(okP);
+      return;
+    }
+
+    box.classList.remove('is-ready');
+    var titleP = document.createElement('p');
+    titleP.className = 'wireless-flags-title';
+
+    if (!info.flags.length) {
+      titleP.textContent = t('flagsUnsupported');
+      box.appendChild(titleP);
+      return;
+    }
+
+    titleP.textContent = t('flagsDetected', info.name);
+    box.appendChild(titleP);
+
+    for (var i = 0; i < info.flags.length; i++) {
+      (function(flagUrl) {
+        var row = document.createElement('div');
+        row.className = 'wireless-flag-row';
+        var code = document.createElement('code');
+        code.className = 'wireless-flag-url';
+        code.textContent = flagUrl;
+        code.title = flagUrl;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wireless-flag-copy';
+        btn.textContent = t('flagsCopyBtn');
+        btn.addEventListener('click', function() { copyFlagText(flagUrl, btn); });
+        row.appendChild(code);
+        row.appendChild(btn);
+        box.appendChild(row);
+      })(info.flags[i]);
+    }
+
+    var stepP = document.createElement('p');
+    stepP.className = 'wireless-flags-step';
+    stepP.textContent = t('flagsStep');
+    box.appendChild(stepP);
+  }
+
   function unsupportedMessage() {
     if (global.isSecureContext === false) {
       return t('unsupportedInsecure');
@@ -259,6 +389,7 @@
     if (noCaption) noCaption.textContent = t('boardNoCaption');
     var usbHint = document.getElementById('wirelessUsbHint');
     if (usbHint) usbHint.textContent = t('usbHint');
+    renderBrowserFlagsBox();
     if (installBtn) installBtn.textContent = t('installBootBtn');
     var removeHint = document.getElementById('wirelessRemoveHint');
     if (removeHint) removeHint.textContent = t('removeHint');
