@@ -21,7 +21,7 @@ RX_UUID = bluetooth.UUID("6E400002-B5A3-F393-E0A9-E50E24DCCA9E") if bluetooth el
 TX_UUID = bluetooth.UUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E") if bluetooth else None
 
 CFG_FILE = "ble_config.json"
-WAIT_MS = 3000
+WAIT_MS = 5000
 B_EXTEND_MS = 5000
 UPLOAD_WAIT_MS = 30000
 
