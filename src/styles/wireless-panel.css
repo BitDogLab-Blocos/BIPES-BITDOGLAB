@@ -234,17 +234,17 @@
 .wireless-board-photo-wrap {
   position: relative;
   width: 100%;
-  max-width: 145px;
-  border-radius: .5rem;
-  overflow: hidden;
-  border: 1px solid rgba(15, 23, 42, .12);
-  background: #0f172a;
+  max-width: 150px;
+  padding: .2rem .9rem .2rem .9rem;
+  box-sizing: border-box;
+  background: transparent;
 }
 
 .wireless-board-photo-wrap img {
   display: block;
   width: 100%;
   height: auto;
+  filter: drop-shadow(0 6px 10px rgba(15, 23, 42, .22));
 }
 
 .wireless-board-arrow {
