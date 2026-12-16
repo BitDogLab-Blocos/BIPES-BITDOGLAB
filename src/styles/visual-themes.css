@@ -1,35 +1,43 @@
 /* Visual theme selector and project-wide theme surfaces. */
 #visualThemeButton {
+  position: absolute;
+  top: calc(50% + 3.45rem);
+  right: 0;
+  z-index: 999;
   display: inline-flex;
   align-items: center;
-  gap: .42rem;
-  height: 2.2rem;
-  padding: .25rem .75rem;
-  border: 1px solid rgba(255, 255, 255, .45);
-  border-radius: 999px;
-  background: rgba(22, 13, 54, .48);
-  color: #fff;
+  gap: .35rem;
+  padding: .65rem .75rem;
+  border: 2px solid #d1c4e9;
+  border-right: 0;
+  border-radius: 1rem 0 0 1rem;
+  background: #e6e6fa;
+  color: #333;
   cursor: pointer;
-  font: 800 .86rem/1 var(--font-secondary);
+  font: 700 1rem var(--font-primary, sans-serif);
   white-space: nowrap;
-  box-shadow: 0 7px 18px rgba(19, 10, 45, .2);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .2);
+  transform: translateY(-50%);
+  transition: border-color .125s ease, background-color .125s ease;
 }
 
 #visualThemeButton:hover,
+#visualThemeButton:focus-visible,
 #visualThemeButton[aria-expanded="true"] {
-  border-color: #fff;
-  background: rgba(22, 13, 54, .72);
-  transform: translateY(-1px);
+  border-color: var(--bitdoglab-accent, #ff8c00);
+  background: #bdb2ff;
+  transform: translateY(-50%);
+  outline: none;
 }
 
 .visual-theme-button-icon {
   display: inline-grid;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.15rem;
+  height: 1.15rem;
   place-items: center;
   border-radius: 50%;
   background: conic-gradient(#60efff, #9c63ff, #ff7edb, #ffd76c, #6ee7a8, #60efff);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .78);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 0 0 1px rgba(51, 51, 51, .2);
 }
 
 .visual-theme-panel {
@@ -410,6 +418,18 @@ html:not([data-visual-theme="default"]) #content_console #file-boxes button {
   border-radius: var(--visual-button-radius);
   background: var(--visual-button);
   clip-path: var(--visual-button-clip);
+}
+
+@media (max-width: 44rem) {
+  #visualThemeButton {
+    top: 4.65rem;
+    transform: none;
+  }
+  #visualThemeButton:hover,
+  #visualThemeButton:focus-visible,
+  #visualThemeButton[aria-expanded="true"] {
+    transform: none;
+  }
 }
 
 @media (max-width: 59.99em) {

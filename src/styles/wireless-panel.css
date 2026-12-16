@@ -193,16 +193,18 @@
   display: inline-flex;
   align-items: center;
   gap: .4rem;
+  margin: 0 .25rem;
   padding: 0 .9rem;
   height: 2.2rem;
-  border: 2px solid var(--bitdoglab-tertiary, #b7a57a);
+  border: 1px solid rgba(255, 255, 255, .35);
   border-radius: 999px;
-  background: #2563eb;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #ffffff;
   font: 700 .84rem/1 var(--font-primary, sans-serif);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color .15s ease, transform .12s ease;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, .28);
+  transition: background-color .15s ease, border-color .15s ease, transform .12s ease;
 }
 
 .wireless-trigger-icon {
@@ -213,7 +215,8 @@
 
 #wirelessUploadButton:hover,
 #wirelessUploadButton:focus-visible {
-  background: #1d4ed8;
+  border-color: rgba(255, 255, 255, .65);
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
   transform: translateY(-1px);
   outline: none;
 }
