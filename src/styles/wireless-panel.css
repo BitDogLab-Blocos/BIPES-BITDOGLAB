@@ -291,9 +291,43 @@
   line-height: 1.4;
 }
 
+.wireless-usb-actions {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
 .wireless-usb-box .wireless-btn-secondary {
   width: 100%;
   background: #ffffff;
+}
+
+.wireless-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  width: 100%;
+  padding: .62rem 1rem;
+  border-radius: .65rem;
+  border: 2px solid #fca5a5;
+  background: #fff5f5;
+  color: #b91c1c;
+  font: 700 .9rem/1.2 var(--font-primary, sans-serif);
+  cursor: pointer;
+  transition: transform .12s ease, background-color .15s ease, border-color .15s ease;
+}
+
+.wireless-btn-danger:hover:not(:disabled),
+.wireless-btn-danger:focus-visible:not(:disabled) {
+  border-color: #dc2626;
+  background: #fee2e2;
+  outline: none;
+}
+
+.wireless-btn-danger:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 }
 
 @media (max-width: 30rem) {

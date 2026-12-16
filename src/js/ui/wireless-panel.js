@@ -24,6 +24,10 @@
       boardNoCaption: 'Não tem o quadrado cinza',
       usbHint: 'Primeira vez? Ligue no cabo USB e clique abaixo (só precisa fazer 1 vez):',
       installBootBtn: 'Configurar Bluetooth pelo cabo USB',
+      removeBootBtn: 'Remover Bluetooth da placa (cabo USB)',
+      usbRemoving: 'Removendo boot.py da placa via USB...',
+      usbRemoveDone: 'Bluetooth removido da placa! A placa está reiniciando no modo normal (cabo USB).',
+      usbRemoveFailed: 'Não foi possível confirmar a remoção do boot.py. Tente novamente.',
       tip1: 'Veja o nome na tela da placa (ex.: BitDogLab-4821).',
       tip2: 'Tela apagada ou estranha? Aperte o Botão B.',
       tip3: 'Depois de configurar, envie sempre sem cabo!',
@@ -70,6 +74,10 @@
       boardNoCaption: 'No silver square underneath',
       usbHint: 'First time? Plug in the USB cable and click below (only needed once):',
       installBootBtn: 'Set up Bluetooth via USB cable',
+      removeBootBtn: 'Remove Bluetooth from board (USB cable)',
+      usbRemoving: 'Removing boot.py from board over USB...',
+      usbRemoveDone: 'Bluetooth removed! Board is rebooting in normal USB-cable mode.',
+      usbRemoveFailed: 'Could not verify boot.py removal. Please try again.',
       tip1: 'Check the name on the board screen (e.g. BitDogLab-4821).',
       tip2: 'Screen blank or garbled? Press Button B.',
       tip3: 'Once set up, send wirelessly anytime!',
@@ -159,10 +167,12 @@
     var sendBtn = document.getElementById('wirelessSendButton');
     var resendBtn = document.getElementById('wirelessResendButton');
     var installBtn = document.getElementById('wirelessInstallBootButton');
+    var removeBtn = document.getElementById('wirelessRemoveBootButton');
     var supported = global.WebBluetoothUploader && global.WebBluetoothUploader.isSupported();
     if (sendBtn) sendBtn.disabled = busy || !supported;
     if (resendBtn) resendBtn.disabled = busy || !supported;
     if (installBtn) installBtn.disabled = busy;
+    if (removeBtn) removeBtn.disabled = busy;
   }
 
   function unsupportedMessage() {
@@ -227,6 +237,8 @@
     var usbHint = document.getElementById('wirelessUsbHint');
     if (usbHint) usbHint.textContent = t('usbHint');
     if (installBtn) installBtn.textContent = t('installBootBtn');
+    var removeBtn = document.getElementById('wirelessRemoveBootButton');
+    if (removeBtn) removeBtn.textContent = t('removeBootBtn');
     if (tip1) tip1.textContent = t('tip1');
     if (tip2) tip2.textContent = t('tip2');
     if (tip3) tip3.textContent = t('tip3');
@@ -477,6 +489,125 @@
     }, 500);
   }
 
+  async function handleRemoveBootViaUsb() {
+    if (state.busy) return;
+
+    var serial = getSerial();
+    var muxApi = getMux();
+    if (!serial || !muxApi || typeof navigator === 'undefined' || !navigator.serial) {
+      setStatus(t('usbUnsupported'), 'error', 0);
+      return;
+    }
+
+    setBusy(true);
+
+    // Preserve browser user gesture by calling serial.connect() synchronously before any await.
+    var alreadyReady = !!(muxApi.connected() && (typeof muxApi.ready !== 'function' || muxApi.ready()));
+    if (!alreadyReady) {
+      setStatus(t('usbConnecting'), '', 10);
+      var connected = false;
+      try {
+        connected = !!(await serial.connect());
+      } catch (e) {
+        connected = false;
+      }
+      if (!connected || !muxApi.connected() || (typeof muxApi.ready === 'function' && !muxApi.ready())) {
+        setStatus(t('usbConnectCancelled'), 'error', 0);
+        setBusy(false);
+        return;
+      }
+    }
+
+    setStatus(t('usbRemoving'), '', 35);
+
+    var session = serial._session;
+    var scanner = getScanner();
+    var filesObj = getFiles();
+    var originalScan = scanner && scanner._sendScan ? scanner._sendScan.bind(scanner) : null;
+    if (scanner) {
+      scanner._sendScan = function() {};
+      if (typeof scanner.stop === 'function') scanner.stop();
+    }
+
+    var finished = false;
+    var startTimer = null;
+    var connectionWatch = null;
+
+    function isActive() {
+      return !finished && serial._session === session && muxApi.connected() &&
+        (typeof muxApi.ready !== 'function' || muxApi.ready());
+    }
+
+    function finishRemove(ok, msg, triggerBoardReset) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(startTimer);
+      clearInterval(connectionWatch);
+      if (scanner && originalScan) {
+        scanner._sendScan = originalScan;
+        if (!triggerBoardReset) {
+          setTimeout(function() {
+            if (serial._session === session && serial.isReady && serial.isReady()) {
+              scanner.start(serial);
+            }
+          }, 500);
+        }
+      }
+      setBusy(false);
+      setStatus(msg, ok ? 'success' : 'error', ok ? 100 : 0);
+      if (ok && triggerBoardReset && muxApi.connected() && serial._session === session) {
+        setTimeout(function() {
+          if (muxApi.connected() && serial._session === session) {
+            muxApi.bufferPush('import machine; machine.mem32[0x40058010]=0; machine.reset()\r');
+          }
+        }, 120);
+      }
+    }
+
+    connectionWatch = setInterval(function() {
+      if (!isActive()) {
+        finishRemove(false, t('usbDisconnected'), false);
+      }
+    }, 150);
+
+    muxApi.clearBuffer();
+    muxApi.bufferPush('\x03\x03');
+
+    startTimer = setTimeout(function() {
+      if (!isActive()) {
+        finishRemove(false, t('usbDisconnected'), false);
+        return;
+      }
+
+      function enqueue(cmd, pct, next) {
+        if (!isActive()) return;
+        setStatus(t('usbRemoving'), '', pct);
+        muxApi.bufferPush(cmd, function() {
+          if (!isActive()) return;
+          if (next) next();
+        });
+      }
+
+      muxApi.clearBuffer();
+      enqueue('import os\r', 55, function() {
+        enqueue("for _f in ('boot.py','boot.tmp','ble_config.json'): _f in os.listdir() and os.remove(_f)\r", 75, function() {
+          if (filesObj) filesObj.received_string = '';
+          enqueue("print('__BIPES_BOOT_REMOVED__', 'boot.py' not in os.listdir())\r", 92, function() {
+            setTimeout(function() {
+              if (!isActive()) return;
+              var received = (filesObj && filesObj.received_string) || '';
+              if (received.indexOf('__BIPES_BOOT_REMOVED__ True') !== -1) {
+                finishRemove(true, t('usbRemoveDone'), true);
+              } else {
+                finishRemove(false, t('usbRemoveFailed'), false);
+              }
+            }, 80);
+          });
+        });
+      });
+    }, 500);
+  }
+
   function openModal() {
     var modal = document.getElementById('wirelessUploadModal');
     if (!modal) return;
@@ -505,6 +636,7 @@
     var sendBtn = document.getElementById('wirelessSendButton');
     var resendBtn = document.getElementById('wirelessResendButton');
     var installBtn = document.getElementById('wirelessInstallBootButton');
+    var removeBtn = document.getElementById('wirelessRemoveBootButton');
 
     if (!trigger || !modal) return;
 
@@ -515,6 +647,7 @@
     if (sendBtn) sendBtn.addEventListener('click', function() { handleSend(true); });
     if (resendBtn) resendBtn.addEventListener('click', function() { handleSend(false); });
     if (installBtn) installBtn.addEventListener('click', handleInstallBootViaUsb);
+    if (removeBtn) removeBtn.addEventListener('click', handleRemoveBootViaUsb);
 
     modal.addEventListener('click', function(event) {
       if (event.target === modal) closeModal();
