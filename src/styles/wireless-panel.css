@@ -291,43 +291,76 @@
   line-height: 1.4;
 }
 
-.wireless-usb-actions {
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
+.wireless-btn-setup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  width: 100%;
+  padding: .78rem 1.15rem;
+  border-radius: .7rem;
+  border: 2px solid #0f766e;
+  background: #0d9488;
+  color: #ffffff;
+  font: 700 .98rem/1.2 var(--font-primary, sans-serif);
+  cursor: pointer;
+  transition: transform .12s ease, background-color .15s ease, border-color .15s ease;
 }
 
-.wireless-usb-box .wireless-btn-secondary {
-  width: 100%;
-  background: #ffffff;
+.wireless-btn-setup:hover:not(:disabled),
+.wireless-btn-setup:focus-visible:not(:disabled) {
+  background: #0f766e;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.wireless-btn-setup:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.wireless-usb-divider {
+  border: 0;
+  border-top: 1.5px dashed #cbd5e1;
+  margin: .35rem 0 .15rem;
+}
+
+.wireless-remove-hint {
+  margin: 0;
+  color: #334155;
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .wireless-btn-danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .4rem;
+  gap: .45rem;
   width: 100%;
-  padding: .62rem 1rem;
-  border-radius: .65rem;
-  border: 2px solid #fca5a5;
-  background: #fff5f5;
-  color: #b91c1c;
-  font: 700 .9rem/1.2 var(--font-primary, sans-serif);
+  padding: .72rem 1.1rem;
+  border-radius: .7rem;
+  border: 2px solid #b91c1c;
+  background: #dc2626;
+  color: #ffffff;
+  font: 700 .94rem/1.2 var(--font-primary, sans-serif);
   cursor: pointer;
   transition: transform .12s ease, background-color .15s ease, border-color .15s ease;
 }
 
 .wireless-btn-danger:hover:not(:disabled),
 .wireless-btn-danger:focus-visible:not(:disabled) {
-  border-color: #dc2626;
-  background: #fee2e2;
+  background: #b91c1c;
+  transform: translateY(-1px);
   outline: none;
 }
 
 .wireless-btn-danger:disabled {
   opacity: .55;
   cursor: not-allowed;
+  transform: none;
 }
 
 @media (max-width: 30rem) {

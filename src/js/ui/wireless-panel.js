@@ -24,7 +24,8 @@
       boardNoCaption: 'Não tem o quadrado cinza',
       usbHint: 'Primeira vez? Ligue no cabo USB e clique abaixo (só precisa fazer 1 vez):',
       installBootBtn: 'Configurar Bluetooth pelo cabo USB',
-      removeBootBtn: 'Remover Bluetooth da placa (cabo USB)',
+      removeHint: 'Vai usar só o cabo USB? Você pode remover a configuração Bluetooth para agilizar a conexão com cabo:',
+      removeBootBtn: 'Remover configuração Bluetooth (cabo USB)',
       usbRemoving: 'Removendo boot.py da placa via USB...',
       usbRemoveDone: 'Bluetooth removido da placa! A placa está reiniciando no modo normal (cabo USB).',
       usbRemoveFailed: 'Não foi possível confirmar a remoção do boot.py. Tente novamente.',
@@ -74,7 +75,8 @@
       boardNoCaption: 'No silver square underneath',
       usbHint: 'First time? Plug in the USB cable and click below (only needed once):',
       installBootBtn: 'Set up Bluetooth via USB cable',
-      removeBootBtn: 'Remove Bluetooth from board (USB cable)',
+      removeHint: 'Using USB cable only? You can remove the Bluetooth setup for faster cable connections:',
+      removeBootBtn: 'Remove Bluetooth setup (USB cable)',
       usbRemoving: 'Removing boot.py from board over USB...',
       usbRemoveDone: 'Bluetooth removed! Board is rebooting in normal USB-cable mode.',
       usbRemoveFailed: 'Could not verify boot.py removal. Please try again.',
@@ -237,6 +239,8 @@
     var usbHint = document.getElementById('wirelessUsbHint');
     if (usbHint) usbHint.textContent = t('usbHint');
     if (installBtn) installBtn.textContent = t('installBootBtn');
+    var removeHint = document.getElementById('wirelessRemoveHint');
+    if (removeHint) removeHint.textContent = t('removeHint');
     var removeBtn = document.getElementById('wirelessRemoveBootButton');
     if (removeBtn) removeBtn.textContent = t('removeBootBtn');
     if (tip1) tip1.textContent = t('tip1');
