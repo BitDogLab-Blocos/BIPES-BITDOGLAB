@@ -12,6 +12,8 @@
       badge: 'Pico W · BLE',
       intro: 'Envie os blocos atuais diretamente para a sua BitDogLab Pico W via Bluetooth, salvando como main.py na placa.',
       unsupported: 'Este navegador não suporta Web Bluetooth. Use Google Chrome, Microsoft Edge ou Opera (no PC, Chromebook ou Android) em HTTPS ou localhost.',
+      unsupportedInsecure: 'O envio Bluetooth exige conexão segura. Abra a plataforma em HTTPS ou http://localhost (não funciona abrindo o arquivo local diretamente).',
+      unsupportedBraveLinux: 'Web Bluetooth está desativado neste navegador (comum no Brave e no Linux). Ative a flag brave://flags/#enable-experimental-web-platform-features (ou chrome://flags/#enable-experimental-web-platform-features) e reinicie o navegador.',
       sendBtn: 'Escolher placa e enviar',
       resendBtn: 'Reenviar para %1',
       setupTitle: 'Primeira vez usando Bluetooth nesta placa?',
@@ -43,6 +45,8 @@
       badge: 'Pico W · BLE',
       intro: 'Send your current blocks directly to BitDogLab Pico W over Bluetooth, saving as main.py on the board.',
       unsupported: 'This browser does not support Web Bluetooth. Use Google Chrome, Microsoft Edge, or Opera (on PC, Chromebook, or Android) over HTTPS or localhost.',
+      unsupportedInsecure: 'Bluetooth upload requires a secure context. Open the platform over HTTPS or http://localhost (local file:// URLs are blocked by the browser).',
+      unsupportedBraveLinux: 'Web Bluetooth is disabled in this browser (common on Brave and Linux). Enable brave://flags/#enable-experimental-web-platform-features (or chrome://flags/#enable-experimental-web-platform-features) and relaunch the browser.',
       sendBtn: 'Pick board and send',
       resendBtn: 'Send again to %1',
       setupTitle: 'First time using Bluetooth on this board?',
@@ -135,6 +139,19 @@
     if (installBtn) installBtn.disabled = busy;
   }
 
+  function unsupportedMessage() {
+    if (global.isSecureContext === false) {
+      return t('unsupportedInsecure');
+    }
+    var ua = (global.navigator && global.navigator.userAgent) || '';
+    var isBrave = !!(global.navigator && global.navigator.brave);
+    var isLinuxChromium = /Linux/i.test(ua) && /Chrome|Chromium|Edg|OPR/i.test(ua) && !/Android/i.test(ua);
+    if (isBrave || isLinuxChromium) {
+      return t('unsupportedBraveLinux');
+    }
+    return t('unsupported');
+  }
+
   function refreshCopy() {
     var trigger = document.getElementById('wirelessUploadButton');
     var triggerSpan = trigger && trigger.querySelector('.wireless-trigger-text');
@@ -160,7 +177,7 @@
     if (closeBtn) closeBtn.setAttribute('aria-label', t('closeLabel'));
     if (intro) intro.textContent = t('intro');
     if (warn) {
-      warn.textContent = t('unsupported');
+      warn.textContent = unsupportedMessage();
       warn.hidden = !!(global.WebBluetoothUploader && global.WebBluetoothUploader.isSupported());
     }
     if (sendBtn) sendBtn.textContent = t('sendBtn');
