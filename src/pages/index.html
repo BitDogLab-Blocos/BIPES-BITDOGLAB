@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="../styles/oled-image-editor.css?ver=20261006oled2">
   <link rel="stylesheet" href="../styles/code-explainer.css?ver=20261130bitdogTheme1">
   <link rel="stylesheet" href="../styles/logic-flow.css?ver=20261214logicFlow9">
-  <link rel="stylesheet" href="../styles/wireless-panel.css?ver=20261216ble7">
+  <link rel="stylesheet" href="../styles/wireless-panel.css?ver=20261216ble8">
   <link rel="stylesheet" href="../js/lib/codemirror/codemirror.css">
   <script src="../js/ui/visual-themes.js?ver=20261209natal2"></script>
   <!-- Blockly core -->
@@ -738,11 +738,11 @@
           <div id="wirelessProgressFill" class="wireless-progress-fill"></div>
         </div>
       </div>
-      <ul class="wireless-tips">
-        <li id="wirelessTip1"></li>
-        <li id="wirelessTip2"></li>
-        <li id="wirelessTip3"></li>
-      </ul>
+      <ol class="wireless-tips">
+        <li><span class="wireless-step-num" aria-hidden="true">1</span><span id="wirelessTip1"></span></li>
+        <li><span class="wireless-step-num" aria-hidden="true">2</span><span id="wirelessTip2"></span></li>
+        <li><span class="wireless-step-num" aria-hidden="true">3</span><span id="wirelessTip3"></span></li>
+      </ol>
       <div class="wireless-setup-section">
         <h3 id="wirelessSetupTitle" class="wireless-setup-title"></h3>
         <p id="wirelessSetupNote" class="wireless-setup-note"></p>
@@ -780,7 +780,10 @@
             <figcaption id="wirelessBoardNoCaption" class="wireless-board-caption"></figcaption>
           </figure>
         </div>
-        <button id="wirelessInstallBootButton" class="wireless-btn-secondary" type="button">Instalar boot.py via cabo USB</button>
+        <div class="wireless-usb-box">
+          <p id="wirelessUsbHint" class="wireless-usb-hint"></p>
+          <button id="wirelessInstallBootButton" class="wireless-btn-secondary" type="button">Configurar Bluetooth pelo cabo USB</button>
+        </div>
       </div>
     </div>
   </section>
@@ -793,7 +796,7 @@
 <script src="../js/ui/examples-panel.js?ver=20261007arrowFocus1"></script>
 <script src="../js/ui/code-explainer-panel.js?ver=20261130consoleBtn1"></script>
 <script src="../js/ui/logic-flow-panel.js?ver=20261214logicFlow5"></script>
-<script src="../js/ui/wireless-panel.js?ver=20261216ble7"></script>
+<script src="../js/ui/wireless-panel.js?ver=20261216ble8"></script>
 <script src="../js/lib/plotly/plotly-basic-4.1.1.min.js"></script>
 <script src="../js/laboratory/plotly-charts.js?ver=20260929plotly6"></script>
 <script src="../js/ui/laboratory.js?ver=20260929savepng1"></script>
