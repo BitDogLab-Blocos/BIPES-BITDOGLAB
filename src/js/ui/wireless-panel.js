@@ -1,0 +1,397 @@
+// Interactive modal controller for wireless Bluetooth (BLE) uploads to BitDogLab Pico W.
+'use strict';
+
+(function(global) {
+  var Code = global.Code || (global.Code = {});
+
+  var COPY = {
+    'pt-br': {
+      triggerLabel: 'Enviar sem cabo',
+      triggerTooltip: 'Enviar o programa em blocos para a BitDogLab Pico W via Bluetooth (BLE)',
+      modalTitle: 'Enviar programa sem cabo (Bluetooth)',
+      badge: 'Pico W · BLE',
+      intro: 'Envie os blocos atuais diretamente para a sua BitDogLab Pico W via Bluetooth, salvando como main.py na placa.',
+      unsupported: 'Este navegador não suporta Web Bluetooth. Use Google Chrome, Microsoft Edge ou Opera (no PC, Chromebook ou Android) em HTTPS ou localhost.',
+      sendBtn: 'Escolher placa e enviar',
+      resendBtn: 'Reenviar para %1',
+      setupTitle: 'Primeira vez usando Bluetooth nesta placa?',
+      setupNote: 'A BitDogLab precisa ser uma Raspberry Pi Pico W com MicroPython (versão Pico W) e o arquivo boot.py gravado uma única vez.',
+      installBootBtn: 'Instalar boot.py via cabo USB',
+      tip1: 'Olhe o código exibido na tela OLED da placa (ex.: BitDogLab-4821) para selecionar a placa certa.',
+      tip2: 'Se a tela inicial aparecer apagada ou rabiscada, aperte o Botão B na placa para alternar entre display pequeno e grande.',
+      tip3: 'Com o boot.py instalado, a placa permanece visível no Bluetooth mesmo enquanto o programa roda.',
+      statusSelecting: 'Selecione sua BitDogLab na janela do Bluetooth...',
+      statusConnecting: 'Conectando em %1...',
+      statusWaking: 'Acordando %1 para entrar em modo de gravação...',
+      statusSending: 'Enviando programa para %1 (%2%)...',
+      statusFinalizing: 'Salvando main.py em %1...',
+      statusDone: 'Programa enviado e iniciado em %1 (%2 bytes)!',
+      errEmpty: 'Monte alguns blocos na área de trabalho antes de enviar sem cabo.',
+      errCancelled: 'Seleção Bluetooth cancelada.',
+      errGeneric: 'Falha no envio Bluetooth: %1',
+      usbNotConnected: 'Conecte a BitDogLab Pico W pelo cabo USB primeiro para instalar o boot.py.',
+      usbFetching: 'Carregando BLE/boot.py...',
+      usbInstalling: 'Gravando boot.py via USB (%1%)...',
+      usbDone: 'boot.py instalado com sucesso! Desplugue e replugue a placa para iniciar o Bluetooth.',
+      usbFetchFailed: 'Não foi possível carregar BLE/boot.py.',
+      closeLabel: 'Fechar janela de envio sem cabo'
+    },
+    en: {
+      triggerLabel: 'Send wirelessly',
+      triggerTooltip: 'Upload your block program to BitDogLab Pico W over Bluetooth (BLE)',
+      modalTitle: 'Send program wirelessly (Bluetooth)',
+      badge: 'Pico W · BLE',
+      intro: 'Send your current blocks directly to BitDogLab Pico W over Bluetooth, saving as main.py on the board.',
+      unsupported: 'This browser does not support Web Bluetooth. Use Google Chrome, Microsoft Edge, or Opera (on PC, Chromebook, or Android) over HTTPS or localhost.',
+      sendBtn: 'Pick board and send',
+      resendBtn: 'Send again to %1',
+      setupTitle: 'First time using Bluetooth on this board?',
+      setupNote: 'Your BitDogLab needs a Raspberry Pi Pico W running MicroPython (Pico W firmware) with boot.py installed once.',
+      installBootBtn: 'Install boot.py via USB cable',
+      tip1: 'Check the code shown on the board OLED screen (e.g. BitDogLab-4821) to pick the right board.',
+      tip2: 'If the boot screen looks blank or garbled, press Button B on the board to toggle small/large OLED.',
+      tip3: 'Once boot.py is installed, the board stays discoverable over Bluetooth even while main.py runs.',
+      statusSelecting: 'Select your BitDogLab in the Bluetooth picker...',
+      statusConnecting: 'Connecting to %1...',
+      statusWaking: 'Waking %1 into upload mode...',
+      statusSending: 'Sending program to %1 (%2%)...',
+      statusFinalizing: 'Saving main.py on %1...',
+      statusDone: 'Program uploaded and running on %1 (%2 bytes)!',
+      errEmpty: 'Add some blocks to the workspace before sending wirelessly.',
+      errCancelled: 'Bluetooth device selection cancelled.',
+      errGeneric: 'Bluetooth upload failed: %1',
+      usbNotConnected: 'Connect your BitDogLab Pico W over USB first to install boot.py.',
+      usbFetching: 'Loading BLE/boot.py...',
+      usbInstalling: 'Writing boot.py over USB (%1%)...',
+      usbDone: 'boot.py installed! Unplug and reconnect the board to start Bluetooth.',
+      usbFetchFailed: 'Could not load BLE/boot.py.',
+      closeLabel: 'Close wireless upload dialog'
+    }
+  };
+
+  var state = {
+    busy: false,
+    lastFocused: null
+  };
+
+  function currentLang() {
+    var raw = String((Code && Code.LANG) || document.documentElement.lang || 'pt-br').toLowerCase();
+    return raw.indexOf('en') === 0 ? 'en' : 'pt-br';
+  }
+
+  function t(key, a, b) {
+    var dict = COPY[currentLang()] || COPY['pt-br'];
+    var str = dict[key] || key;
+    if (a != null) str = str.replace('%1', String(a));
+    if (b != null) str = str.replace('%2', String(b));
+    return str;
+  }
+
+  function generateCurrentMicroPython() {
+    if (!Code || !Code.workspace || !global.Blockly || !global.Blockly.Python) {
+      return '';
+    }
+    if (typeof Code.workspace.getAllBlocks === 'function' && Code.workspace.getAllBlocks(false).length === 0) {
+      return '';
+    }
+    if (global.Tool && typeof global.Tool.validateWorkspaceBeforeCodeAction === 'function') {
+      if (!global.Tool.validateWorkspaceBeforeCodeAction('enviar via Bluetooth')) {
+        return null; // blocked by contract validator (already notified user)
+      }
+    }
+    delete global.Blockly.Python.buzzerDisplayConfig;
+    delete global.Blockly.Python.activeDisplayType;
+    var rawCode = global.Blockly.Python.workspaceToCode(Code.workspace);
+    var code = Code.wrapWithInfiniteLoop ? Code.wrapWithInfiniteLoop(rawCode, Code.workspace) : rawCode;
+    if (global.ExecutionRunner && typeof global.ExecutionRunner.prepareGeneratedCode === 'function') {
+      code = global.ExecutionRunner.prepareGeneratedCode(code);
+    }
+    return code || '';
+  }
+
+  function setStatus(text, tone, progressPct) {
+    var box = document.getElementById('wirelessStatusBox');
+    var label = document.getElementById('wirelessStatusText');
+    var fill = document.getElementById('wirelessProgressFill');
+    if (!box || !label) return;
+    box.hidden = !text;
+    box.classList.remove('is-success', 'is-error');
+    if (tone === 'success') box.classList.add('is-success');
+    if (tone === 'error') box.classList.add('is-error');
+    label.textContent = text || '';
+    if (fill && typeof progressPct === 'number') {
+      fill.style.width = Math.max(0, Math.min(100, progressPct)) + '%';
+    }
+  }
+
+  function setBusy(busy) {
+    state.busy = busy;
+    var sendBtn = document.getElementById('wirelessSendButton');
+    var resendBtn = document.getElementById('wirelessResendButton');
+    var installBtn = document.getElementById('wirelessInstallBootButton');
+    var supported = global.WebBluetoothUploader && global.WebBluetoothUploader.isSupported();
+    if (sendBtn) sendBtn.disabled = busy || !supported;
+    if (resendBtn) resendBtn.disabled = busy || !supported;
+    if (installBtn) installBtn.disabled = busy;
+  }
+
+  function refreshCopy() {
+    var trigger = document.getElementById('wirelessUploadButton');
+    var triggerSpan = trigger && trigger.querySelector('.wireless-trigger-text');
+    if (trigger) trigger.title = t('triggerTooltip');
+    if (triggerSpan) triggerSpan.textContent = t('triggerLabel');
+
+    var title = document.getElementById('wirelessModalTitle');
+    var badge = document.getElementById('wirelessModalBadge');
+    var closeBtn = document.getElementById('closeWirelessModal');
+    var intro = document.getElementById('wirelessIntroText');
+    var warn = document.getElementById('wirelessUnsupportedWarning');
+    var sendBtn = document.getElementById('wirelessSendButton');
+    var resendBtn = document.getElementById('wirelessResendButton');
+    var setupTitle = document.getElementById('wirelessSetupTitle');
+    var setupNote = document.getElementById('wirelessSetupNote');
+    var installBtn = document.getElementById('wirelessInstallBootButton');
+    var tip1 = document.getElementById('wirelessTip1');
+    var tip2 = document.getElementById('wirelessTip2');
+    var tip3 = document.getElementById('wirelessTip3');
+
+    if (title) title.textContent = t('modalTitle');
+    if (badge) badge.textContent = t('badge');
+    if (closeBtn) closeBtn.setAttribute('aria-label', t('closeLabel'));
+    if (intro) intro.textContent = t('intro');
+    if (warn) {
+      warn.textContent = t('unsupported');
+      warn.hidden = !!(global.WebBluetoothUploader && global.WebBluetoothUploader.isSupported());
+    }
+    if (sendBtn) sendBtn.textContent = t('sendBtn');
+
+    var lastName = global.WebBluetoothUploader && global.WebBluetoothUploader.getLastDeviceName();
+    if (resendBtn) {
+      resendBtn.hidden = !lastName;
+      if (lastName) resendBtn.textContent = t('resendBtn', lastName);
+    }
+
+    if (setupTitle) setupTitle.textContent = t('setupTitle');
+    if (setupNote) setupNote.textContent = t('setupNote');
+    if (installBtn) installBtn.textContent = t('installBootBtn');
+    if (tip1) tip1.textContent = t('tip1');
+    if (tip2) tip2.textContent = t('tip2');
+    if (tip3) tip3.textContent = t('tip3');
+
+    setBusy(state.busy);
+  }
+
+  async function handleSend(forcePicker) {
+    if (state.busy || !global.WebBluetoothUploader) return;
+
+    var code = generateCurrentMicroPython();
+    if (code === null) {
+      return; // Validation warning already shown
+    }
+    if (!code) {
+      setStatus(t('errEmpty'), 'error', 0);
+      return;
+    }
+
+    setBusy(true);
+    setStatus(t('statusSelecting'), '', 5);
+
+    try {
+      var res = await global.WebBluetoothUploader.uploadCode(code, {
+        forcePicker: forcePicker,
+        onStatus: function(stage, info) {
+          var name = (info && info.deviceName) || 'BitDogLab';
+          if (stage === 'selecting') setStatus(t('statusSelecting'), '', 5);
+          else if (stage === 'connecting') setStatus(t('statusConnecting', name), '', 15);
+          else if (stage === 'waking') setStatus(t('statusWaking', name), '', 25);
+          else if (stage === 'sending') setStatus(t('statusSending', name, 0), '', 30);
+          else if (stage === 'finalizing') setStatus(t('statusFinalizing', name), '', 95);
+        },
+        onProgress: function(pct) {
+          var name = global.WebBluetoothUploader.getLastDeviceName() || 'BitDogLab';
+          var barPct = 30 + Math.round(pct * 0.65);
+          setStatus(t('statusSending', name, pct), '', barPct);
+        }
+      });
+
+      setStatus(t('statusDone', res.deviceName, res.bytes), 'success', 100);
+      if (global.UI && global.UI.notify && typeof global.UI.notify.send === 'function') {
+        global.UI.notify.send(t('statusDone', res.deviceName, res.bytes));
+      }
+    } catch (err) {
+      if (err && err.bleCode === 'CANCELLED') {
+        setStatus(t('errCancelled'), '', 0);
+      } else {
+        setStatus(t('errGeneric', (err && err.message) || String(err)), 'error', 0);
+      }
+    } finally {
+      setBusy(false);
+      refreshCopy();
+    }
+  }
+
+  async function handleInstallBootViaUsb() {
+    if (state.busy) return;
+    if (!global.mux || !global.mux.connected() || (typeof global.mux.ready === 'function' && !global.mux.ready())) {
+      setStatus(t('usbNotConnected'), 'error', 0);
+      return;
+    }
+
+    setBusy(true);
+    setStatus(t('usbFetching'), '', 5);
+
+    var bootCode = '';
+    try {
+      var url = new URL('../../BLE/boot.py', document.baseURI).href;
+      var resp = await fetch(url, { cache: 'no-cache' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      bootCode = await resp.text();
+    } catch (err) {
+      setStatus(t('usbFetchFailed'), 'error', 0);
+      setBusy(false);
+      return;
+    }
+
+    var bytes = new TextEncoder().encode(bootCode);
+    var binary = '';
+    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    var b64 = btoa(binary);
+
+    var chunkSize = 48;
+    var chunks = [];
+    for (var c = 0; c < b64.length; c += chunkSize) {
+      chunks.push(b64.slice(c, c + chunkSize));
+    }
+
+    var serial = global.Channel && global.Channel.webserial;
+    var session = serial ? serial._session : null;
+    var scanner = global.i2cScanner;
+    var originalScan = scanner && scanner._sendScan ? scanner._sendScan.bind(scanner) : null;
+    if (scanner) {
+      scanner._sendScan = function() {};
+      if (typeof scanner.stop === 'function') scanner.stop();
+    }
+
+    var finished = false;
+    function finishUsb(ok, msg) {
+      if (finished) return;
+      finished = true;
+      if (scanner && originalScan) {
+        scanner._sendScan = originalScan;
+        setTimeout(function() {
+          if (serial && serial._session === session && serial.isReady && serial.isReady()) {
+            scanner.start(serial);
+          }
+        }, 500);
+      }
+      setBusy(false);
+      setStatus(msg, ok ? 'success' : 'error', ok ? 100 : 0);
+    }
+
+    global.mux.clearBuffer();
+    global.mux.bufferPush('\x03\x03');
+
+    setTimeout(function() {
+      if (!global.mux.connected() || (serial && serial._session !== session)) {
+        finishUsb(false, t('usbNotConnected'));
+        return;
+      }
+
+      var total = chunks.length + 3;
+      var step = 0;
+      function advance() {
+        step += 1;
+        var pct = Math.min(99, Math.round((step * 100) / total));
+        setStatus(t('usbInstalling', pct), '', pct);
+      }
+
+      function enqueue(cmd, next) {
+        if (!global.mux.connected() || (serial && serial._session !== session)) {
+          finishUsb(false, t('usbNotConnected'));
+          return;
+        }
+        global.mux.bufferPush(cmd, function() {
+          advance();
+          if (next) next();
+        });
+      }
+
+      enqueue("import ubinascii; _bf = open('boot.py', 'wb')\r", function() {
+        var idx = 0;
+        function sendNext() {
+          if (idx >= chunks.length) {
+            enqueue('_bf.close(); del _bf\r', function() {
+              enqueue("print('BOOT_BLE_OK')\r", function() {
+                finishUsb(true, t('usbDone'));
+              });
+            });
+            return;
+          }
+          var piece = chunks[idx++];
+          enqueue("_bf.write(ubinascii.a2b_base64('" + piece + "'))\r", sendNext);
+        }
+        sendNext();
+      });
+    }, 450);
+  }
+
+  function openModal() {
+    var modal = document.getElementById('wirelessUploadModal');
+    if (!modal) return;
+    state.lastFocused = document.activeElement;
+    setStatus('', '', 0);
+    refreshCopy();
+    modal.hidden = false;
+    var closeBtn = document.getElementById('closeWirelessModal');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeModal() {
+    var modal = document.getElementById('wirelessUploadModal');
+    if (!modal || modal.hidden || state.busy) return;
+    modal.hidden = true;
+    if (state.lastFocused && typeof state.lastFocused.focus === 'function') {
+      state.lastFocused.focus();
+    }
+    state.lastFocused = null;
+  }
+
+  function init() {
+    var trigger = document.getElementById('wirelessUploadButton');
+    var modal = document.getElementById('wirelessUploadModal');
+    var closeBtn = document.getElementById('closeWirelessModal');
+    var sendBtn = document.getElementById('wirelessSendButton');
+    var resendBtn = document.getElementById('wirelessResendButton');
+    var installBtn = document.getElementById('wirelessInstallBootButton');
+
+    if (!trigger || !modal) return;
+
+    refreshCopy();
+
+    trigger.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (sendBtn) sendBtn.addEventListener('click', function() { handleSend(true); });
+    if (resendBtn) resendBtn.addEventListener('click', function() { handleSend(false); });
+    if (installBtn) installBtn.addEventListener('click', handleInstallBootViaUsb);
+
+    modal.addEventListener('click', function(event) {
+      if (event.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && !modal.hidden) closeModal();
+    });
+  }
+
+  global.WirelessPanel = {
+    open: openModal,
+    close: closeModal,
+    refreshCopy: refreshCopy
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})(window);
