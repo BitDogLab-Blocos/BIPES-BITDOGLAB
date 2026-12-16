@@ -4,6 +4,10 @@
   z-index: 10020;
 }
 
+#wirelessUploadModal [hidden] {
+  display: none !important;
+}
+
 .wireless-dialog {
   width: min(36rem, 100%);
   background: #ffffff;
@@ -54,10 +58,13 @@
 }
 
 .wireless-btn-primary {
-  flex: 1 1 13rem;
   border: 2px solid #1d4ed8;
   background: #2563eb;
   color: #ffffff;
+}
+
+.wireless-actions .wireless-btn-primary {
+  flex: 1 1 13rem;
 }
 
 .wireless-btn-primary:hover:not(:disabled),
@@ -68,10 +75,18 @@
 }
 
 .wireless-btn-secondary {
-  flex: 1 1 11rem;
   border: 2px solid #cbd5e1;
   background: #f8fafc;
   color: #1e293b;
+}
+
+.wireless-actions .wireless-btn-secondary {
+  flex: 1 1 11rem;
+}
+
+.wireless-setup-section .wireless-btn-secondary {
+  align-self: flex-start;
+  margin-top: .15rem;
 }
 
 .wireless-btn-secondary:hover:not(:disabled),
@@ -177,17 +192,23 @@
 #wirelessUploadButton {
   display: inline-flex;
   align-items: center;
-  gap: .35rem;
-  padding: 0 .75rem;
+  gap: .4rem;
+  padding: 0 .9rem;
   height: 2.2rem;
   border: 2px solid var(--bitdoglab-tertiary, #b7a57a);
-  border-radius: var(--border-radius-small, .5rem);
+  border-radius: 999px;
   background: #2563eb;
   color: #ffffff;
   font: 700 .84rem/1 var(--font-primary, sans-serif);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color .15s ease, transform .12s ease;
+}
+
+.wireless-trigger-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 #wirelessUploadButton:hover,
