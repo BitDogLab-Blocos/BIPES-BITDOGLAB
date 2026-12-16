@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="../styles/oled-image-editor.css?ver=20261006oled2">
   <link rel="stylesheet" href="../styles/code-explainer.css?ver=20261130bitdogTheme1">
   <link rel="stylesheet" href="../styles/logic-flow.css?ver=20261214logicFlow9">
+  <link rel="stylesheet" href="../styles/wireless-panel.css?ver=20261216ble1">
   <link rel="stylesheet" href="../js/lib/codemirror/codemirror.css">
   <script src="../js/ui/visual-themes.js?ver=20261209natal2"></script>
   <!-- Blockly core -->
@@ -64,6 +65,7 @@
   <script src="../js/core/app.js?ver=20261204plotter1"></script>
   <script src="../js/communication/i2c_scanner.js?ver=20261003usbRecovery1"></script>
   <script src="../js/communication/webserial.js?ver=20261003usbRecovery1"></script>
+  <script src="../js/communication/webbluetooth.js?ver=20261216ble1"></script>
   <script src="../js/communication/channel.js?ver=20261003usbRecovery1"></script>
   <script src="../js/ui/panels.js?ver=20260809arch1"></script>
   <script src="../js/ui/notifications.js?ver=20260809arch1"></script>
@@ -73,7 +75,7 @@
   <script src="../js/ui/ui.js?ver=20260809arch1"></script>
   <script src="../js/core/i18n/index.js?ver=20260903robotArrows1"></script>
   <script src="../js/core/i18n/generated-code.js?ver=20260809arch1"></script>
-  <script src="../js/core/i18n/interface.js?ver=20261214logicFlow1"></script>
+  <script src="../js/core/i18n/interface.js?ver=20261216ble1"></script>
   <script src="../js/lib/filesaver/FileSaver.js"></script>
 
   <!-- Custom BitdogLab blocks (includes basic repetition blocks) -->
@@ -414,6 +416,9 @@
         <button id="saveMainButton" class="icon text" data-i18n-title="app.saveMainTooltip">
           <span id="saveMainLabel" data-i18n="app.saveMainLabel">Salvar na placa</span>
         </button>
+        <button id="wirelessUploadButton" type="button" title="Enviar o programa em blocos para a BitDogLab Pico W via Bluetooth (BLE)">
+          <span class="wireless-trigger-text">Enviar sem cabo</span>
+        </button>
         <button id="visualThemeButton" type="button" title="Alterar visual" aria-controls="visualThemePanel" aria-expanded="false">
           <span class="visual-theme-button-icon" aria-hidden="true"></span>
           <span id="visualThemeButtonLabel">Visual</span>
@@ -700,6 +705,44 @@
   </section>
 </div>
 
+<div id="wirelessUploadModal" class="code-explainer-modal" role="dialog" aria-modal="true" aria-labelledby="wirelessModalTitle" hidden>
+  <section class="code-explainer-dialog wireless-dialog">
+    <header class="code-explainer-header">
+      <div class="code-explainer-title-group">
+        <h2 id="wirelessModalTitle">Enviar programa sem cabo (Bluetooth)</h2>
+        <span id="wirelessModalBadge" class="code-explainer-badge">Pico W · BLE</span>
+      </div>
+      <div class="code-explainer-header-actions">
+        <button id="closeWirelessModal" class="code-explainer-close" type="button" aria-label="Fechar janela de envio sem cabo">&times;</button>
+      </div>
+    </header>
+    <div class="code-explainer-body wireless-body">
+      <p id="wirelessIntroText" class="wireless-intro"></p>
+      <div id="wirelessUnsupportedWarning" class="wireless-warning" hidden></div>
+      <div class="wireless-actions">
+        <button id="wirelessSendButton" class="wireless-btn-primary" type="button">Escolher placa e enviar</button>
+        <button id="wirelessResendButton" class="wireless-btn-secondary" type="button" hidden></button>
+      </div>
+      <div id="wirelessStatusBox" class="wireless-status-box" role="status" hidden>
+        <p id="wirelessStatusText" class="wireless-status-text"></p>
+        <div class="wireless-progress-track">
+          <div id="wirelessProgressFill" class="wireless-progress-fill"></div>
+        </div>
+      </div>
+      <ul class="wireless-tips">
+        <li id="wirelessTip1"></li>
+        <li id="wirelessTip2"></li>
+        <li id="wirelessTip3"></li>
+      </ul>
+      <div class="wireless-setup-section">
+        <h3 id="wirelessSetupTitle" class="wireless-setup-title"></h3>
+        <p id="wirelessSetupNote" class="wireless-setup-note"></p>
+        <button id="wirelessInstallBootButton" class="wireless-btn-secondary" type="button">Instalar boot.py via cabo USB</button>
+      </div>
+    </div>
+  </section>
+</div>
+
 <script src="../js/bootstrap/onboarding.js?ver=20261209latinowareOff1"></script>
 <script src="../js/bootstrap/services.js?ver=20260809arch1"></script>
 <script src="../js/bootstrap/page.js?ver=20261006oledOrder1"></script>
@@ -707,6 +750,7 @@
 <script src="../js/ui/examples-panel.js?ver=20261007arrowFocus1"></script>
 <script src="../js/ui/code-explainer-panel.js?ver=20261130consoleBtn1"></script>
 <script src="../js/ui/logic-flow-panel.js?ver=20261214logicFlow5"></script>
+<script src="../js/ui/wireless-panel.js?ver=20261216ble1"></script>
 <script src="../js/lib/plotly/plotly-basic-4.1.1.min.js"></script>
 <script src="../js/laboratory/plotly-charts.js?ver=20260929plotly6"></script>
 <script src="../js/ui/laboratory.js?ver=20260929savepng1"></script>
