@@ -33,10 +33,16 @@
       errGloballyDisabled: 'O Bluetooth está bloqueado nas configurações do navegador. Ative em Configurações > Privacidade e segurança > Configurações do site > Dispositivos Bluetooth.',
       errAdapterUnavailable: 'Adaptador Bluetooth não encontrado ou desligado neste aparelho. Ligue o Bluetooth do sistema e tente novamente.',
       errGeneric: 'Falha no envio Bluetooth: %1',
-      usbNotConnected: 'Conecte a BitDogLab Pico W pelo cabo USB primeiro para instalar o boot.py.',
+      usbNotConnected: 'Conecte a BitDogLab Pico W pelo cabo USB para instalar o boot.py.',
+      usbUnsupported: 'Web Serial não disponível neste navegador. Use Chrome, Edge ou Brave para gravar o boot.py via cabo USB.',
+      usbConnecting: 'Selecione a porta USB da BitDogLab na janela do navegador...',
+      usbConnectCancelled: 'Conexão USB cancelada ou porta não respondeu.',
+      usbDisconnected: 'Conexão USB interrompida durante a gravação do boot.py.',
       usbFetching: 'Carregando BLE/boot.py...',
       usbInstalling: 'Gravando boot.py via USB (%1%)...',
-      usbDone: 'boot.py instalado com sucesso! Desplugue e replugue a placa para iniciar o Bluetooth.',
+      usbVerifying: 'Verificando boot.py na placa...',
+      usbDone: 'boot.py gravado e verificado (%1 bytes)! A placa está reiniciando com o Bluetooth ativo.',
+      usbVerifyFailed: 'Falha ao verificar o boot.py na placa. Tente novamente.',
       usbFetchFailed: 'Não foi possível carregar BLE/boot.py.',
       closeLabel: 'Fechar janela de envio sem cabo'
     },
@@ -68,10 +74,16 @@
       errGloballyDisabled: 'Bluetooth is blocked in browser settings. Enable it in Settings > Privacy and security > Site settings > Bluetooth devices.',
       errAdapterUnavailable: 'Bluetooth adapter is off or unavailable on this device. Turn Bluetooth on and try again.',
       errGeneric: 'Bluetooth upload failed: %1',
-      usbNotConnected: 'Connect your BitDogLab Pico W over USB first to install boot.py.',
+      usbNotConnected: 'Connect your BitDogLab Pico W over USB to install boot.py.',
+      usbUnsupported: 'Web Serial is not available in this browser. Use Chrome, Edge, or Brave to install boot.py via USB.',
+      usbConnecting: 'Select your BitDogLab USB port in the browser dialog...',
+      usbConnectCancelled: 'USB connection cancelled or board did not respond.',
+      usbDisconnected: 'USB connection lost while writing boot.py.',
       usbFetching: 'Loading BLE/boot.py...',
       usbInstalling: 'Writing boot.py over USB (%1%)...',
-      usbDone: 'boot.py installed! Unplug and reconnect the board to start Bluetooth.',
+      usbVerifying: 'Verifying boot.py on the board...',
+      usbDone: 'boot.py saved and verified (%1 bytes)! Board is rebooting with Bluetooth active.',
+      usbVerifyFailed: 'Failed to verify boot.py on the board. Please try again.',
       usbFetchFailed: 'Could not load BLE/boot.py.',
       closeLabel: 'Close wireless upload dialog'
     }
@@ -255,22 +267,68 @@
     }
   }
 
+  function getMux() {
+    return typeof mux !== 'undefined' ? mux : global.mux;
+  }
+
+  function getScanner() {
+    return typeof i2cScanner !== 'undefined' ? i2cScanner : global.i2cScanner;
+  }
+
+  function getFiles() {
+    return typeof Files !== 'undefined' ? Files : global.Files;
+  }
+
+  function getSerial() {
+    return global.Channel && global.Channel.webserial;
+  }
+
   async function handleInstallBootViaUsb() {
     if (state.busy) return;
-    if (!global.mux || !global.mux.connected() || (typeof global.mux.ready === 'function' && !global.mux.ready())) {
-      setStatus(t('usbNotConnected'), 'error', 0);
+
+    var serial = getSerial();
+    var muxApi = getMux();
+    if (!serial || !muxApi || typeof navigator === 'undefined' || !navigator.serial) {
+      setStatus(t('usbUnsupported'), 'error', 0);
       return;
     }
 
     setBusy(true);
-    setStatus(t('usbFetching'), '', 5);
 
+    // Preserve browser user gesture by calling serial.connect() synchronously before any await.
+    var alreadyReady = !!(muxApi.connected() && (typeof muxApi.ready !== 'function' || muxApi.ready()));
+    var connectPromise = null;
+    if (!alreadyReady) {
+      setStatus(t('usbConnecting'), '', 3);
+      connectPromise = serial.connect();
+    } else {
+      setStatus(t('usbFetching'), '', 5);
+    }
+
+    var bootUrl = new URL('../../BLE/boot.py?t=' + Date.now(), document.baseURI).href;
+    var fetchPromise = fetch(bootUrl, { cache: 'no-store' }).then(function(resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.text();
+    });
+
+    if (connectPromise) {
+      var connected = false;
+      try {
+        connected = !!(await connectPromise);
+      } catch (e) {
+        connected = false;
+      }
+      if (!connected || !muxApi.connected() || (typeof muxApi.ready === 'function' && !muxApi.ready())) {
+        setStatus(t('usbConnectCancelled'), 'error', 0);
+        setBusy(false);
+        return;
+      }
+    }
+
+    setStatus(t('usbFetching'), '', 8);
     var bootCode = '';
     try {
-      var url = new URL('../../BLE/boot.py?t=' + Date.now(), document.baseURI).href;
-      var resp = await fetch(url, { cache: 'no-store' });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      bootCode = await resp.text();
+      bootCode = await fetchPromise;
     } catch (err) {
       setStatus(t('usbFetchFailed'), 'error', 0);
       setBusy(false);
@@ -282,15 +340,16 @@
     for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
     var b64 = btoa(binary);
 
-    var chunkSize = 48;
+    // 56 base64 chars -> command line is 92 chars (< 100-byte SERIAL_CONFIG.PACKET_SIZE).
+    var chunkSize = 56;
     var chunks = [];
     for (var c = 0; c < b64.length; c += chunkSize) {
       chunks.push(b64.slice(c, c + chunkSize));
     }
 
-    var serial = global.Channel && global.Channel.webserial;
-    var session = serial ? serial._session : null;
-    var scanner = global.i2cScanner;
+    var session = serial._session;
+    var scanner = getScanner();
+    var filesObj = getFiles();
     var originalScan = scanner && scanner._sendScan ? scanner._sendScan.bind(scanner) : null;
     if (scanner) {
       scanner._sendScan = function() {};
@@ -298,56 +357,94 @@
     }
 
     var finished = false;
-    function finishUsb(ok, msg) {
+    var startTimer = null;
+    var connectionWatch = null;
+
+    function isActive() {
+      return !finished && serial._session === session && muxApi.connected() &&
+        (typeof muxApi.ready !== 'function' || muxApi.ready());
+    }
+
+    function finishUsb(ok, msg, triggerBoardReset) {
       if (finished) return;
       finished = true;
+      clearTimeout(startTimer);
+      clearInterval(connectionWatch);
       if (scanner && originalScan) {
         scanner._sendScan = originalScan;
-        setTimeout(function() {
-          if (serial && serial._session === session && serial.isReady && serial.isReady()) {
-            scanner.start(serial);
-          }
-        }, 500);
+        if (!triggerBoardReset) {
+          setTimeout(function() {
+            if (serial._session === session && serial.isReady && serial.isReady()) {
+              scanner.start(serial);
+            }
+          }, 500);
+        }
       }
       setBusy(false);
       setStatus(msg, ok ? 'success' : 'error', ok ? 100 : 0);
+      if (ok && triggerBoardReset && muxApi.connected() && serial._session === session) {
+        setTimeout(function() {
+          if (muxApi.connected() && serial._session === session) {
+            muxApi.bufferPush('import machine; machine.mem32[0x40058010]=0; machine.reset()\r');
+          }
+        }, 120);
+      }
     }
 
-    global.mux.clearBuffer();
-    global.mux.bufferPush('\x03\x03');
+    connectionWatch = setInterval(function() {
+      if (!isActive()) {
+        finishUsb(false, t('usbDisconnected'), false);
+      }
+    }, 150);
 
-    setTimeout(function() {
-      if (!global.mux.connected() || (serial && serial._session !== session)) {
-        finishUsb(false, t('usbNotConnected'));
+    muxApi.clearBuffer();
+    muxApi.bufferPush('\x03\x03');
+
+    startTimer = setTimeout(function() {
+      if (!isActive()) {
+        finishUsb(false, t('usbDisconnected'), false);
         return;
       }
 
-      var total = chunks.length + 3;
+      var total = chunks.length + 4;
       var step = 0;
       function advance() {
         step += 1;
-        var pct = Math.min(99, Math.round((step * 100) / total));
+        var pct = Math.min(98, 10 + Math.round((step * 88) / total));
         setStatus(t('usbInstalling', pct), '', pct);
       }
 
       function enqueue(cmd, next) {
-        if (!global.mux.connected() || (serial && serial._session !== session)) {
-          finishUsb(false, t('usbNotConnected'));
-          return;
-        }
-        global.mux.bufferPush(cmd, function() {
+        if (!isActive()) return;
+        muxApi.bufferPush(cmd, function() {
+          if (!isActive()) return;
           advance();
           if (next) next();
         });
       }
 
-      enqueue("import ubinascii; _bf = open('boot.py', 'wb')\r", function() {
+      muxApi.clearBuffer();
+      enqueue("import ubinascii; _bf=open('boot.tmp','wb')\r", function() {
         var idx = 0;
         function sendNext() {
           if (idx >= chunks.length) {
             enqueue('_bf.close(); del _bf\r', function() {
-              enqueue("print('BOOT_BLE_OK')\r", function() {
-                finishUsb(true, t('usbDone'));
+              setStatus(t('usbVerifying'), '', 97);
+              enqueue("import os; 'boot.py' in os.listdir() and os.remove('boot.py')\r", function() {
+                if (filesObj) filesObj.received_string = '';
+                enqueue("os.rename('boot.tmp','boot.py'); print('__BIPES_BOOT_SAVED__', os.stat('boot.py')[6])\r", function() {
+                  setTimeout(function() {
+                    if (!isActive()) return;
+                    var received = (filesObj && filesObj.received_string) || '';
+                    var match = received.match(/__BIPES_BOOT_SAVED__\s+(\d+)/);
+                    var savedBytes = match ? Number(match[1]) : -1;
+                    if (savedBytes === bytes.length) {
+                      finishUsb(true, t('usbDone', savedBytes), true);
+                    } else {
+                      finishUsb(false, t('usbVerifyFailed'), false);
+                    }
+                  }, 80);
+                });
               });
             });
             return;
@@ -357,7 +454,7 @@
         }
         sendNext();
       });
-    }, 450);
+    }, 500);
   }
 
   function openModal() {
