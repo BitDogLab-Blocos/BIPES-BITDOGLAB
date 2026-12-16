@@ -145,8 +145,8 @@ def _replace_main():
 
 
 def _trigger_upload_reboot(_):
-    time.sleep_ms(150)
-    machine.soft_reset()
+    time.sleep_ms(180)
+    machine.reset()
 
 
 def _install_background_ble(ble, tx_h, rx_h, adv_data, resp_data):
@@ -180,13 +180,17 @@ def _install_background_ble(ble, tx_h, rx_h, adv_data, resp_data):
                     except Exception:
                         pass
                 try:
+                    ble.gap_advertise(None)
+                except Exception:
+                    pass
+                try:
                     machine.mem32[_SCRATCH1] = _UPLOAD_MAGIC
                 except Exception:
                     pass
                 try:
                     micropython.schedule(_trigger_upload_reboot, 0)
                 except Exception:
-                    machine.soft_reset()
+                    machine.reset()
 
     ble.irq(bg_irq)
     try:
