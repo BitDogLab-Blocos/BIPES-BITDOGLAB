@@ -12,9 +12,10 @@
   var FALLBACK_CHUNK_SIZE = 20;
   var HANDSHAKE_TIMEOUT_MS = 6000;
   var FINISH_TIMEOUT_MS = 10000;
-  var WAKEUP_INITIAL_DELAY_MS = 1100;
-  var WAKEUP_RETRY_DELAY_MS = 700;
-  var WAKEUP_MAX_ATTEMPTS = 6;
+  var WAKEUP_INITIAL_DELAY_MS = 1800;
+  var WAKEUP_RETRY_DELAY_MS = 800;
+  var WAKEUP_MAX_ATTEMPTS = 10;
+  var MAX_WAKEUP_ROUNDS = 5;
 
   var lastDevice = null;
 
@@ -216,7 +217,9 @@
       await writePacket(link.rxChar, beginBytes);
 
       var reply = await link.waitForLine(opts.handshakeTimeoutMs || HANDSHAKE_TIMEOUT_MS);
-      if (reply === 'REBOOTING') {
+      var wakeupRounds = 0;
+      while (reply === 'REBOOTING' && wakeupRounds < MAX_WAKEUP_ROUNDS) {
+        wakeupRounds += 1;
         wokeUp = true;
         onStatus('waking', { deviceName: deviceName });
         link.cleanup();
