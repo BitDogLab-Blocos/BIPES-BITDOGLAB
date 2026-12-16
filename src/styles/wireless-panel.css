@@ -167,6 +167,33 @@
   background: #16a34a;
 }
 
+.wireless-known-board {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  padding: .75rem 1rem;
+  border-radius: .75rem;
+  border: 2px solid #2563eb;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.wireless-known-board-label {
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+.wireless-known-board-name {
+  padding: .25rem .75rem;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font: 800 1.05rem/1.2 var(--font-primary, sans-serif);
+  letter-spacing: .02em;
+}
+
 .wireless-setup-section {
   padding-top: .85rem;
   border-top: 1.5px dashed #cbd5e1;

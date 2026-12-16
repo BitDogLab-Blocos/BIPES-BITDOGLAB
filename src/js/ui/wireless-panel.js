@@ -51,7 +51,9 @@
       usbFetching: 'Carregando BLE/boot.py...',
       usbInstalling: 'Gravando boot.py via USB (%1%)...',
       usbVerifying: 'Verificando boot.py na placa...',
-      usbDone: 'boot.py gravado e verificado (%1 bytes)! A placa está reiniciando com o Bluetooth ativo.',
+      usbDone: 'Configurado (%1 bytes)! A placa está reiniciando com Bluetooth ativo.',
+      usbDoneWithName: 'Pronto! Sua placa é a %1. Pode tirar o cabo e enviar sem fio!',
+      knownBoardLabel: 'Nome Bluetooth da sua placa:',
       usbVerifyFailed: 'Falha ao verificar o boot.py na placa. Tente novamente.',
       usbFetchFailed: 'Não foi possível carregar BLE/boot.py.',
       closeLabel: 'Fechar janela de envio sem cabo'
@@ -102,7 +104,9 @@
       usbFetching: 'Loading BLE/boot.py...',
       usbInstalling: 'Writing boot.py over USB (%1%)...',
       usbVerifying: 'Verifying boot.py on the board...',
-      usbDone: 'boot.py saved and verified (%1 bytes)! Board is rebooting with Bluetooth active.',
+      usbDone: 'Setup complete (%1 bytes)! Board is rebooting with Bluetooth active.',
+      usbDoneWithName: 'Ready! Your board is %1. You can unplug the cable and send wirelessly!',
+      knownBoardLabel: 'Your board Bluetooth name:',
       usbVerifyFailed: 'Failed to verify boot.py on the board. Please try again.',
       usbFetchFailed: 'Could not load BLE/boot.py.',
       closeLabel: 'Close wireless upload dialog'
@@ -111,7 +115,8 @@
 
   var state = {
     busy: false,
-    lastFocused: null
+    lastFocused: null,
+    configuredBoardName: null
   };
 
   function currentLang() {
@@ -162,12 +167,19 @@
     if (fill && typeof progressPct === 'number') {
       fill.style.width = Math.max(0, Math.min(100, progressPct)) + '%';
     }
+    if (tone === 'success' || tone === 'error') {
+      var bodyEl = document.querySelector('#wirelessUploadModal .wireless-body');
+      if (bodyEl && bodyEl.scrollTop > 0) bodyEl.scrollTop = 0;
+    }
   }
 
   function setBusy(busy) {
     state.busy = busy;
     var sendBtn = document.getElementById('wirelessSendButton');
     var resendBtn = document.getElementById('wirelessResendButton');
+    var knownBanner = document.getElementById('wirelessKnownBoardBanner');
+    var knownLabel = document.getElementById('wirelessKnownBoardLabel');
+    var knownName = document.getElementById('wirelessKnownBoardName');
     var installBtn = document.getElementById('wirelessInstallBootButton');
     var removeBtn = document.getElementById('wirelessRemoveBootButton');
     var supported = global.WebBluetoothUploader && global.WebBluetoothUploader.isSupported();
@@ -203,6 +215,9 @@
     var warn = document.getElementById('wirelessUnsupportedWarning');
     var sendBtn = document.getElementById('wirelessSendButton');
     var resendBtn = document.getElementById('wirelessResendButton');
+    var knownBanner = document.getElementById('wirelessKnownBoardBanner');
+    var knownLabel = document.getElementById('wirelessKnownBoardLabel');
+    var knownName = document.getElementById('wirelessKnownBoardName');
     var setupTitle = document.getElementById('wirelessSetupTitle');
     var setupNote = document.getElementById('wirelessSetupNote');
     var installBtn = document.getElementById('wirelessInstallBootButton');
@@ -224,6 +239,12 @@
     if (resendBtn) {
       resendBtn.hidden = !lastName;
       if (lastName) resendBtn.textContent = t('resendBtn', lastName);
+    }
+    var displayBoardName = state.configuredBoardName || lastName;
+    if (knownBanner) {
+      knownBanner.hidden = !displayBoardName;
+      if (knownLabel) knownLabel.textContent = t('knownBoardLabel');
+      if (knownName) knownName.textContent = displayBoardName || '';
     }
 
     if (setupTitle) setupTitle.textContent = t('setupTitle');
@@ -442,7 +463,7 @@
         return;
       }
 
-      var total = chunks.length + 4;
+      var total = chunks.length + 5;
       var step = 0;
       function advance() {
         step += 1;
@@ -465,21 +486,33 @@
         function sendNext() {
           if (idx >= chunks.length) {
             enqueue('_bf.close(); del _bf\r', function() {
-              setStatus(t('usbVerifying'), '', 97);
+              setStatus(t('usbVerifying'), '', 96);
               enqueue("import os; 'boot.py' in os.listdir() and os.remove('boot.py')\r", function() {
                 if (filesObj) filesObj.received_string = '';
                 enqueue("os.rename('boot.tmp','boot.py'); print('__BIPES_BOOT_SAVED__', os.stat('boot.py')[6])\r", function() {
-                  setTimeout(function() {
-                    if (!isActive()) return;
-                    var received = (filesObj && filesObj.received_string) || '';
-                    var match = received.match(/__BIPES_BOOT_SAVED__\s+(\d+)/);
-                    var savedBytes = match ? Number(match[1]) : -1;
-                    if (savedBytes === bytes.length) {
-                      finishUsb(true, t('usbDone', savedBytes), true);
-                    } else {
-                      finishUsb(false, t('usbVerifyFailed'), false);
-                    }
-                  }, 80);
+                  enqueue("import machine; print('__BIPES_BLE_NAME__', ubinascii.hexlify(machine.unique_id()[-2:]))\r", function() {
+                    setTimeout(function() {
+                      if (!isActive()) return;
+                      var received = (filesObj && filesObj.received_string) || '';
+                      var match = received.match(/__BIPES_BOOT_SAVED__\s+(\d+)/);
+                      var savedBytes = match ? Number(match[1]) : -1;
+                      var nameMatch = received.match(/__BIPES_BLE_NAME__\s+b?['"]?([0-9a-fA-F]{4})['"]?/);
+                      var boardName = nameMatch ? ('BitDogLab-' + nameMatch[1].toUpperCase()) : null;
+                      if (savedBytes === bytes.length) {
+                        if (boardName) {
+                          state.configuredBoardName = boardName;
+                          refreshCopy();
+                        }
+                        finishUsb(
+                          true,
+                          boardName ? t('usbDoneWithName', boardName) : t('usbDone', savedBytes),
+                          true
+                        );
+                      } else {
+                        finishUsb(false, t('usbVerifyFailed'), false);
+                      }
+                    }, 90);
+                  });
                 });
               });
             });
@@ -586,6 +619,9 @@
     var closeBtn = document.getElementById('closeWirelessModal');
     var sendBtn = document.getElementById('wirelessSendButton');
     var resendBtn = document.getElementById('wirelessResendButton');
+    var knownBanner = document.getElementById('wirelessKnownBoardBanner');
+    var knownLabel = document.getElementById('wirelessKnownBoardLabel');
+    var knownName = document.getElementById('wirelessKnownBoardName');
     var installBtn = document.getElementById('wirelessInstallBootButton');
     var removeBtn = document.getElementById('wirelessRemoveBootButton');
 
