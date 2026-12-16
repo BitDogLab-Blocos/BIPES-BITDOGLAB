@@ -22,8 +22,9 @@ No MicroPython, o arquivo `boot.py` é executado automaticamente antes do `main.
 1. O `boot.py` detecta automaticamente o barramento I2C do display OLED tanto na **BitDogLab V7** (`GP3/GP2`) quanto na **BitDogLab V6** (`GP15/GP14`).
 2. Ele exibe o nome Bluetooth da placa no display OLED e inicia o anúncio BLE usando o serviço padrão **Nordic UART Service (NUS)**.
 3. Se já existir um `main.py` salvo na placa, o `boot.py` aguarda **10 segundos** por uma conexão Bluetooth antes de iniciar o `main.py`. Se não houver `main.py`, permanece aguardando sem limite de tempo.
-4. Quando a interface web conecta via Bluetooth, a contagem é pausada, o novo código é gravado em `main.tmp` e renomeado para `main.py` ao concluir 100% da transferência. Em seguida, o anúncio BLE é encerrado e o MicroPython executa o novo `main.py`.
-5. Em reinicializações via software (`Ctrl+D` pelo Thonny ou pelo cabo USB do BIPES), o registrador `SCRATCH1` do RP2040 faz o `boot.py` pular a janela de espera para não travar a conexão serial.
+4. Mesmo depois que o `main.py` começa a rodar, o chip **CYW43439** mantém o anúncio BLE ativo em segundo plano. Quando a interface web envia um novo comando (`WAKE` ou `BEGIN:`), uma interrupção (`ble.irq`) responde `REBOOTING`, grava a marca de upload no registrador `SCRATCH1` e executa `machine.soft_reset()`, reiniciando direto no modo de recebimento sem precisar tocar na placa.
+5. No modo de recebimento, o novo código é gravado em `main.tmp` por blocos (*chunks*) e renomeado para `main.py` ao concluir 100% da transferência. Em seguida, o MicroPython executa o novo `main.py` mantendo o BLE novamente ativo em segundo plano.
+6. Em reinicializações via software (`Ctrl+D` pelo Thonny ou pelo cabo USB do BIPES), o registrador `SCRATCH1` do RP2040 faz o `boot.py` pular a janela de espera para não travar a conexão serial.
 
 ## Função dos botões A e B
 

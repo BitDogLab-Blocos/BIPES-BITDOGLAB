@@ -3,6 +3,7 @@
 import framebuf
 import json
 import machine
+import micropython
 import os
 import select
 import sys
@@ -21,11 +22,17 @@ TX_UUID = bluetooth.UUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E") if bluetooth el
 
 CFG_FILE = "ble_config.json"
 WAIT_MS = 10000
+UPLOAD_WAIT_MS = 30000
 
-# RP2040 SCRATCH1 register: cleared on power-on/hard reset, preserved on Ctrl+D (soft reboot).
-# Keeps Thonny and BIPES USB connections responsive without triggering the BLE wait window.
+# RP2040 SCRATCH1 register: cleared on power-on/hard reset, preserved on soft_reset (Ctrl+D).
+# _BOOT_MAGIC   -> normal soft reboot (Thonny / BIPES USB): skip boot window.
+# _UPLOAD_MAGIC -> woken by background BLE IRQ: enter immediate upload mode.
 _SCRATCH1 = 0x40058010
 _BOOT_MAGIC = 0xB17D0601
+_UPLOAD_MAGIC = 0xB17D0602
+
+# Keep background BLE references alive while main.py runs
+_BG_BLE = None
 
 
 def get_board_name():
@@ -137,6 +144,58 @@ def _replace_main():
         os.rename("main.tmp", "main.py")
 
 
+def _trigger_upload_reboot(_):
+    time.sleep_ms(150)
+    machine.soft_reset()
+
+
+def _install_background_ble(ble, tx_h, rx_h, adv_data, resp_data):
+    global _BG_BLE
+    bg = {"conn": None, "rebooting": False}
+
+    def re_advertise(_):
+        if not bg["rebooting"]:
+            try:
+                ble.gap_advertise(150_000, adv_data=adv_data, resp_data=resp_data)
+            except Exception:
+                pass
+
+    def bg_irq(event, data):
+        if event == 1:  # _IRQ_CENTRAL_CONNECT
+            bg["conn"] = data[0]
+        elif event == 2:  # _IRQ_CENTRAL_DISCONNECT
+            bg["conn"] = None
+            if not bg["rebooting"]:
+                try:
+                    micropython.schedule(re_advertise, 0)
+                except Exception:
+                    pass
+        elif event == 3:  # _IRQ_GATTS_WRITE
+            chunk = ble.gatts_read(rx_h)
+            if chunk and (chunk.startswith(b"BEGIN:") or chunk.startswith(b"WAKE")):
+                bg["rebooting"] = True
+                if bg["conn"] is not None:
+                    try:
+                        ble.gatts_notify(bg["conn"], tx_h, b"REBOOTING\n")
+                    except Exception:
+                        pass
+                try:
+                    machine.mem32[_SCRATCH1] = _UPLOAD_MAGIC
+                except Exception:
+                    pass
+                try:
+                    micropython.schedule(_trigger_upload_reboot, 0)
+                except Exception:
+                    machine.soft_reset()
+
+    ble.irq(bg_irq)
+    try:
+        ble.gap_advertise(150_000, adv_data=adv_data, resp_data=resp_data)
+    except Exception:
+        pass
+    _BG_BLE = (ble, bg, bg_irq, re_advertise)
+
+
 def start_ble_boot():
     if bluetooth is None:
         return
@@ -144,9 +203,12 @@ def start_ble_boot():
     btn_a = Pin(5, Pin.IN, Pin.PULL_UP)
     btn_b = Pin(6, Pin.IN, Pin.PULL_UP)
 
-    # Skip BLE window on soft reboot (Ctrl+D from Thonny / BIPES USB) unless Button B is held
+    upload_wakeup = False
     try:
-        if machine.mem32[_SCRATCH1] == _BOOT_MAGIC and btn_b.value() != 0:
+        scratch = machine.mem32[_SCRATCH1]
+        if scratch == _UPLOAD_MAGIC:
+            upload_wakeup = True
+        elif scratch == _BOOT_MAGIC and btn_b.value() != 0:
             return
         machine.mem32[_SCRATCH1] = _BOOT_MAGIC
     except Exception:
@@ -220,18 +282,21 @@ def start_ble_boot():
 
     ble.irq(on_irq)
     advertise()
-    print("[BLE] Pronto:", name, "| Display:", mode)
+    print("[BLE] Pronto:", name, "| Display:", mode, "| UploadWakeup:", upload_wakeup)
 
-    deadline = time.ticks_add(time.ticks_ms(), WAIT_MS)
+    wait_ms = UPLOAD_WAIT_MS if upload_wakeup else WAIT_MS
+    deadline = time.ticks_add(time.ticks_ms(), wait_ms)
     last_sec = -1
     last_pct = -2
     last_b = 0
+    interrupted_by_usb = False
 
     try:
         while not state["done"]:
             if usb_poll is not None and usb_poll.poll(0):
                 ch = sys.stdin.read(1)
                 if ch in ("\x03", "\x01"):
+                    interrupted_by_usb = True
                     raise KeyboardInterrupt
 
             now = time.ticks_ms()
@@ -250,12 +315,15 @@ def start_ble_boot():
                 last_pct = -2
                 if not state["done"]:
                     advertise()
-                    deadline = time.ticks_add(now, WAIT_MS)
+                    deadline = time.ticks_add(now, wait_ms)
                     last_sec = -1
 
             while rx_queue:
                 chunk = rx_queue.pop(0)
                 if state["file"] is None:
+                    if chunk.startswith(b"WAKE"):
+                        notify(b"READY\n")
+                        continue
                     if chunk.startswith(b"BEGIN:"):
                         nl = chunk.find(b"\n")
                         header = chunk[:nl] if nl != -1 else chunk
@@ -324,6 +392,7 @@ def start_ble_boot():
                     except Exception:
                         pass
             else:
+                idle_msg = "Pronto p/ envio" if upload_wakeup else "Aguardando PC.."
                 if has_main:
                     rem = time.ticks_diff(deadline, now)
                     if rem <= 0:
@@ -332,13 +401,13 @@ def start_ble_boot():
                     if oled and sec != last_sec:
                         last_sec = sec
                         try:
-                            oled.draw(name, "Aguardando PC..", sec)
+                            oled.draw(name, idle_msg, sec)
                         except Exception:
                             pass
                 elif oled and last_sec != 0:
                     last_sec = 0
                     try:
-                        oled.draw(name, "Aguardando PC..")
+                        oled.draw(name, idle_msg)
                     except Exception:
                         pass
 
@@ -349,16 +418,20 @@ def start_ble_boot():
                 state["file"].close()
             except Exception:
                 pass
-        try:
-            ble.gap_advertise(None)
-            ble.irq(None)
-        except Exception:
-            pass
         if oled is not None:
             try:
                 oled.clear()
             except Exception:
                 pass
+        if interrupted_by_usb:
+            try:
+                ble.gap_advertise(None)
+                ble.irq(None)
+            except Exception:
+                pass
+        else:
+            # Mantem o anuncio BLE ativo no CYW43439 enquanto main.py executa
+            _install_background_ble(ble, tx_h, rx_h, adv_data, resp_data)
 
 
 start_ble_boot()

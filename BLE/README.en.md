@@ -22,8 +22,9 @@ In MicroPython, `boot.py` always runs automatically before `main.py` at startup:
 1. `boot.py` automatically detects the OLED I2C bus on both **BitDogLab V7** (`GP3/GP2`) and **BitDogLab V6** (`GP15/GP14`).
 2. It displays the board's Bluetooth name on the OLED screen and starts BLE advertising using the standard **Nordic UART Service (NUS)**.
 3. If a `main.py` file already exists on the board, `boot.py` waits **10 seconds** for a Bluetooth connection before launching `main.py`. If no `main.py` exists, it waits indefinitely.
-4. When the web interface connects over Bluetooth, the countdown pauses, the incoming code is written to `main.tmp`, and once 100% of the bytes arrive, it is renamed to `main.py`. BLE advertising then stops and MicroPython runs the new `main.py`.
-5. On software reboots (`Ctrl+D` from Thonny or BIPES over USB), the RP2040 `SCRATCH1` register causes `boot.py` to skip the wait window so USB serial tools connect immediately without timing out.
+4. Even after `main.py` starts running, the **CYW43439** chip keeps BLE advertising active in the background. When the web interface sends an upload request (`WAKE` or `BEGIN:`), a hardware interrupt (`ble.irq`) replies `REBOOTING`, sets the upload flag in the `SCRATCH1` register, and calls `machine.soft_reset()` to re-enter upload mode without touching the board.
+5. In upload mode, incoming code chunks are written to `main.tmp` and renamed to `main.py` once 100% of the bytes arrive. MicroPython then runs the new `main.py` with background BLE advertising active again.
+6. On software reboots (`Ctrl+D` from Thonny or BIPES over USB), the RP2040 `SCRATCH1` register causes `boot.py` to skip the wait window so USB serial tools connect immediately without timing out.
 
 ## Button A and Button B functions
 
