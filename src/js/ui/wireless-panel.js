@@ -267,8 +267,8 @@
 
     var bootCode = '';
     try {
-      var url = new URL('../../BLE/boot.py', document.baseURI).href;
-      var resp = await fetch(url, { cache: 'no-cache' });
+      var url = new URL('../../BLE/boot.py?t=' + Date.now(), document.baseURI).href;
+      var resp = await fetch(url, { cache: 'no-store' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       bootCode = await resp.text();
     } catch (err) {

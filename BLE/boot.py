@@ -28,8 +28,8 @@ UPLOAD_WAIT_MS = 30000
 # _BOOT_MAGIC   -> normal soft reboot (Thonny / BIPES USB): skip boot window.
 # _UPLOAD_MAGIC -> woken by background BLE IRQ: enter immediate upload mode.
 _SCRATCH1 = 0x40058010
-_BOOT_MAGIC = 0xB17D0601
-_UPLOAD_MAGIC = 0xB17D0602
+_BOOT_MAGIC = 0x317D0601
+_UPLOAD_MAGIC = 0x317D0602
 
 # Keep background BLE references alive while main.py runs
 _BG_BLE = None
@@ -119,7 +119,7 @@ class OledBoot:
         large = self.mode == "LARGE"
         y = 14 if large else 2
         step = 20 if large else 13
-        self.fb.text("BLUETOOTH", 28, y, 1)
+        self.fb.text("BLUETOOTH v2", 16, y, 1)
         x_name = max(0, (128 - len(name) * 8) // 2)
         self.fb.text(name, x_name, y + step, 1)
         self.fb.text(status[:16], 4, y + step * 2, 1)
@@ -144,13 +144,11 @@ def _replace_main():
         os.rename("main.tmp", "main.py")
 
 
-def _trigger_upload_reboot(_):
-    time.sleep_ms(180)
-    machine.reset()
-
-
 def _install_background_ble(ble, tx_h, rx_h, adv_data, resp_data):
     global _BG_BLE
+    _mem32 = machine.mem32
+    _WDT = machine.WDT
+    _reset = machine.reset
     bg = {"conn": None, "rebooting": False}
 
     def re_advertise(_):
@@ -171,26 +169,30 @@ def _install_background_ble(ble, tx_h, rx_h, adv_data, resp_data):
                 except Exception:
                     pass
         elif event == 3:  # _IRQ_GATTS_WRITE
+            conn_h, attr_h = data
+            if attr_h != rx_h:
+                return
             chunk = ble.gatts_read(rx_h)
             if chunk and (chunk.startswith(b"BEGIN:") or chunk.startswith(b"WAKE")):
                 bg["rebooting"] = True
-                if bg["conn"] is not None:
-                    try:
-                        ble.gatts_notify(bg["conn"], tx_h, b"REBOOTING\n")
-                    except Exception:
-                        pass
+                try:
+                    ble.gatts_notify(conn_h, tx_h, b"REBOOTING\n")
+                except Exception:
+                    pass
                 try:
                     ble.gap_advertise(None)
                 except Exception:
                     pass
                 try:
-                    machine.mem32[_SCRATCH1] = _UPLOAD_MAGIC
+                    _mem32[_SCRATCH1] = _UPLOAD_MAGIC
                 except Exception:
                     pass
                 try:
-                    micropython.schedule(_trigger_upload_reboot, 0)
+                    # Hardware watchdog forces a guaranteed RP2040 reset in 350 ms
+                    # after REBOOTING is transmitted, independent of main.py/REPL.
+                    _WDT(timeout=350)
                 except Exception:
-                    machine.reset()
+                    _reset()
 
     ble.irq(bg_irq)
     try:
@@ -277,6 +279,9 @@ def start_ble_boot():
             state["conn"] = None
             state["disconnected"] = True
         elif event == 3:  # _IRQ_GATTS_WRITE
+            _, attr_h = data
+            if attr_h != rx_h:
+                return
             chunk = ble.gatts_read(rx_h)
             if chunk:
                 rx_queue.append(bytes(chunk))
@@ -286,7 +291,7 @@ def start_ble_boot():
 
     ble.irq(on_irq)
     advertise()
-    print("[BLE] Pronto:", name, "| Display:", mode, "| UploadWakeup:", upload_wakeup)
+    print("[BLE v2] Pronto:", name, "| Display:", mode, "| UploadWakeup:", upload_wakeup)
 
     wait_ms = UPLOAD_WAIT_MS if upload_wakeup else WAIT_MS
     deadline = time.ticks_add(time.ticks_ms(), wait_ms)
