@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="../styles/oled-image-editor.css?ver=20261006oled2">
   <link rel="stylesheet" href="../styles/code-explainer.css?ver=20261130bitdogTheme1">
   <link rel="stylesheet" href="../styles/logic-flow.css?ver=20261214logicFlow9">
-  <link rel="stylesheet" href="../styles/wireless-panel.css?ver=20261216ble5">
+  <link rel="stylesheet" href="../styles/wireless-panel.css?ver=20261216ble6">
   <link rel="stylesheet" href="../js/lib/codemirror/codemirror.css">
   <script src="../js/ui/visual-themes.js?ver=20261209natal2"></script>
   <!-- Blockly core -->
@@ -746,6 +746,40 @@
       <div class="wireless-setup-section">
         <h3 id="wirelessSetupTitle" class="wireless-setup-title"></h3>
         <p id="wirelessSetupNote" class="wireless-setup-note"></p>
+        <div class="wireless-board-compare" aria-label="Comparação Raspberry Pi Pico W e Raspberry Pi Pico">
+          <figure class="wireless-board-card is-ok">
+            <span id="wirelessBoardOkBadge" class="wireless-board-badge is-ok"></span>
+            <div class="wireless-board-photo-wrap">
+              <img src="../assets/images/ble/pico-w-compatible.jpg" alt="Raspberry Pi Pico W com chip Bluetooth metálico" loading="lazy">
+              <svg class="wireless-board-arrow is-ok" viewBox="0 0 120 208" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <defs>
+                  <marker id="bleArrowRed" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+                    <path d="M0,0 L7,3.5 L0,7 Z" fill="#dc2626"></path>
+                  </marker>
+                </defs>
+                <path d="M112,182 Q98,172 80,152" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"></path>
+                <path d="M112,182 Q98,172 80,152" fill="none" stroke="#dc2626" stroke-width="3.6" stroke-linecap="round" marker-end="url(#bleArrowRed)"></path>
+              </svg>
+            </div>
+            <figcaption id="wirelessBoardOkCaption" class="wireless-board-caption"></figcaption>
+          </figure>
+          <figure class="wireless-board-card is-no">
+            <span id="wirelessBoardNoBadge" class="wireless-board-badge is-no"></span>
+            <div class="wireless-board-photo-wrap">
+              <img src="../assets/images/ble/pico-no-ble.jpg" alt="Raspberry Pi Pico sem chip Bluetooth" loading="lazy">
+              <svg class="wireless-board-arrow is-no" viewBox="0 0 120 208" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <defs>
+                  <marker id="bleArrowSlate" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+                    <path d="M0,0 L7,3.5 L0,7 Z" fill="#dc2626"></path>
+                  </marker>
+                </defs>
+                <path d="M112,182 Q98,172 80,152" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"></path>
+                <path d="M112,182 Q98,172 80,152" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-dasharray="5 3.5" stroke-linecap="round" marker-end="url(#bleArrowSlate)"></path>
+              </svg>
+            </div>
+            <figcaption id="wirelessBoardNoCaption" class="wireless-board-caption"></figcaption>
+          </figure>
+        </div>
         <button id="wirelessInstallBootButton" class="wireless-btn-secondary" type="button">Instalar boot.py via cabo USB</button>
       </div>
     </div>
@@ -759,7 +793,7 @@
 <script src="../js/ui/examples-panel.js?ver=20261007arrowFocus1"></script>
 <script src="../js/ui/code-explainer-panel.js?ver=20261130consoleBtn1"></script>
 <script src="../js/ui/logic-flow-panel.js?ver=20261214logicFlow5"></script>
-<script src="../js/ui/wireless-panel.js?ver=20261216ble5"></script>
+<script src="../js/ui/wireless-panel.js?ver=20261216ble6"></script>
 <script src="../js/lib/plotly/plotly-basic-4.1.1.min.js"></script>
 <script src="../js/laboratory/plotly-charts.js?ver=20260929plotly6"></script>
 <script src="../js/ui/laboratory.js?ver=20260929savepng1"></script>

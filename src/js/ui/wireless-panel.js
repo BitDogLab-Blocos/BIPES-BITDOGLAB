@@ -16,8 +16,12 @@
       unsupportedBraveLinux: 'Web Bluetooth está desativado neste navegador (comum no Brave e no Linux). No Brave, ative brave://flags/#brave-web-bluetooth-api e brave://flags/#enable-experimental-web-platform-features e reinicie o navegador (no Chrome/Linux, ative a flag experimental).',
       sendBtn: 'Escolher placa e enviar',
       resendBtn: 'Reenviar para %1',
-      setupTitle: 'Primeira vez usando Bluetooth nesta placa?',
-      setupNote: 'A BitDogLab precisa ser uma Raspberry Pi Pico W com MicroPython (versão Pico W) e o arquivo boot.py gravado uma única vez.',
+      setupTitle: 'Qual Raspberry Pi Pico funciona sem cabo?',
+      setupNote: 'O envio por Bluetooth só funciona na Raspberry Pi Pico W — aquela que possui o chip metálico (Bluetooth/Wi-Fi) destacado em vermelho abaixo — com MicroPython (versão Pico W) e o boot.py gravado uma única vez.',
+      boardOkBadge: '✓ Funciona · Pico W',
+      boardOkCaption: '↑ Tem o chip metálico (Bluetooth/Wi-Fi) na região marcada em vermelho.',
+      boardNoBadge: '✕ Não funciona · Pico comum',
+      boardNoCaption: '↑ Sem chip metálico (apenas o logo da framboesa). Use somente via cabo USB.',
       installBootBtn: 'Instalar boot.py via cabo USB',
       tip1: 'Olhe o código exibido na tela OLED da placa (ex.: BitDogLab-4821) para selecionar a placa certa.',
       tip2: 'Se a tela inicial aparecer apagada ou rabiscada, aperte o Botão B na placa para alternar entre display pequeno e grande.',
@@ -57,8 +61,12 @@
       unsupportedBraveLinux: 'Web Bluetooth is disabled in this browser (common on Brave and Linux). On Brave, enable both brave://flags/#brave-web-bluetooth-api and brave://flags/#enable-experimental-web-platform-features and relaunch (on Chrome/Linux, enable the experimental flag).',
       sendBtn: 'Pick board and send',
       resendBtn: 'Send again to %1',
-      setupTitle: 'First time using Bluetooth on this board?',
-      setupNote: 'Your BitDogLab needs a Raspberry Pi Pico W running MicroPython (Pico W firmware) with boot.py installed once.',
+      setupTitle: 'Which Raspberry Pi Pico works wirelessly?',
+      setupNote: 'Bluetooth upload only works on Raspberry Pi Pico W — the board with the metallic Bluetooth/Wi-Fi chip highlighted in red below — running MicroPython (Pico W) with boot.py installed once.',
+      boardOkBadge: '✓ Compatible · Pico W',
+      boardOkCaption: '↑ Has the metallic Bluetooth/Wi-Fi chip in the red highlighted area.',
+      boardNoBadge: '✕ Not compatible · Standard Pico',
+      boardNoCaption: '↑ No metallic wireless chip (only the raspberry logo). Use USB cable only.',
       installBootBtn: 'Install boot.py via USB cable',
       tip1: 'Check the code shown on the board OLED screen (e.g. BitDogLab-4821) to pick the right board.',
       tip2: 'If the boot screen looks blank or garbled, press Button B on the board to toggle small/large OLED.',
@@ -206,6 +214,14 @@
 
     if (setupTitle) setupTitle.textContent = t('setupTitle');
     if (setupNote) setupNote.textContent = t('setupNote');
+    var okBadge = document.getElementById('wirelessBoardOkBadge');
+    var okCaption = document.getElementById('wirelessBoardOkCaption');
+    var noBadge = document.getElementById('wirelessBoardNoBadge');
+    var noCaption = document.getElementById('wirelessBoardNoCaption');
+    if (okBadge) okBadge.textContent = t('boardOkBadge');
+    if (okCaption) okCaption.textContent = t('boardOkCaption');
+    if (noBadge) noBadge.textContent = t('boardNoBadge');
+    if (noCaption) noCaption.textContent = t('boardNoCaption');
     if (installBtn) installBtn.textContent = t('installBootBtn');
     if (tip1) tip1.textContent = t('tip1');
     if (tip2) tip2.textContent = t('tip2');
