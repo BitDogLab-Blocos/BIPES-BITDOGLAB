@@ -498,7 +498,9 @@
 
     var serial = getSerial();
     var muxApi = getMux();
-    if (!serial || !muxApi || typeof navigator === 'undefined' || !navigator.serial) {
+    var filesObj = getFiles();
+    if (!serial || !muxApi || !filesObj || typeof filesObj._executeFsScript !== 'function' ||
+        typeof navigator === 'undefined' || !navigator.serial) {
       setStatus(t('usbUnsupported'), 'error', 0);
       return;
     }
@@ -508,7 +510,7 @@
     // Preserve browser user gesture by calling serial.connect() synchronously before any await.
     var alreadyReady = !!(muxApi.connected() && (typeof muxApi.ready !== 'function' || muxApi.ready()));
     if (!alreadyReady) {
-      setStatus(t('usbConnecting'), '', 10);
+      setStatus(t('usbConnecting'), '', 15);
       var connected = false;
       try {
         connected = !!(await serial.connect());
@@ -522,94 +524,39 @@
       }
     }
 
-    setStatus(t('usbRemoving'), '', 35);
+    setStatus(t('usbRemoving'), '', 55);
 
     var session = serial._session;
-    var scanner = getScanner();
-    var filesObj = getFiles();
-    var originalScan = scanner && scanner._sendScan ? scanner._sendScan.bind(scanner) : null;
-    if (scanner) {
-      scanner._sendScan = function() {};
-      if (typeof scanner.stop === 'function') scanner.stop();
-    }
+    var body = [
+      "for name in ('boot.py', 'boot.tmp', 'ble_config.json'):",
+      ' try:',
+      '  os.remove(name)',
+      ' except OSError:',
+      '  pass',
+      "if 'boot.py' not in os.listdir():",
+      " print(start+'OK'+end)",
+      'else:',
+      " print(start+'ERR:boot.py still exists'+end)"
+    ].join('\n');
 
-    var finished = false;
-    var startTimer = null;
-    var connectionWatch = null;
-
-    function isActive() {
-      return !finished && serial._session === session && muxApi.connected() &&
-        (typeof muxApi.ready !== 'function' || muxApi.ready());
-    }
-
-    function finishRemove(ok, msg, triggerBoardReset) {
-      if (finished) return;
-      finished = true;
-      clearTimeout(startTimer);
-      clearInterval(connectionWatch);
-      if (scanner && originalScan) {
-        scanner._sendScan = originalScan;
-        if (!triggerBoardReset) {
-          setTimeout(function() {
-            if (serial._session === session && serial.isReady && serial.isReady()) {
-              scanner.start(serial);
-            }
-          }, 500);
-        }
-      }
-      setBusy(false);
-      setStatus(msg, ok ? 'success' : 'error', ok ? 100 : 0);
-      if (ok && triggerBoardReset && muxApi.connected() && serial._session === session) {
+    filesObj._executeFsScript(
+      t('usbRemoving'),
+      body,
+      7000,
+      function() {
+        setBusy(false);
+        setStatus(t('usbRemoveDone'), 'success', 100);
         setTimeout(function() {
           if (muxApi.connected() && serial._session === session) {
             muxApi.bufferPush('import machine; machine.mem32[0x40058010]=0; machine.reset()\r');
           }
         }, 120);
+      },
+      function() {
+        setBusy(false);
+        setStatus(t('usbRemoveFailed'), 'error', 0);
       }
-    }
-
-    connectionWatch = setInterval(function() {
-      if (!isActive()) {
-        finishRemove(false, t('usbDisconnected'), false);
-      }
-    }, 150);
-
-    muxApi.clearBuffer();
-    muxApi.bufferPush('\x03\x03');
-
-    startTimer = setTimeout(function() {
-      if (!isActive()) {
-        finishRemove(false, t('usbDisconnected'), false);
-        return;
-      }
-
-      function enqueue(cmd, pct, next) {
-        if (!isActive()) return;
-        setStatus(t('usbRemoving'), '', pct);
-        muxApi.bufferPush(cmd, function() {
-          if (!isActive()) return;
-          if (next) next();
-        });
-      }
-
-      muxApi.clearBuffer();
-      enqueue('import os\r', 55, function() {
-        enqueue("for _f in ('boot.py','boot.tmp','ble_config.json'): _f in os.listdir() and os.remove(_f)\r", 75, function() {
-          if (filesObj) filesObj.received_string = '';
-          enqueue("print('__BIPES_BOOT_REMOVED__', 'boot.py' not in os.listdir())\r", 92, function() {
-            setTimeout(function() {
-              if (!isActive()) return;
-              var received = (filesObj && filesObj.received_string) || '';
-              if (received.indexOf('__BIPES_BOOT_REMOVED__ True') !== -1) {
-                finishRemove(true, t('usbRemoveDone'), true);
-              } else {
-                finishRemove(false, t('usbRemoveFailed'), false);
-              }
-            }, 80);
-          });
-        });
-      });
-    }, 500);
+    );
   }
 
   function openModal() {
