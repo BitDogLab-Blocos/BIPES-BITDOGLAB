@@ -528,7 +528,7 @@
 
     var session = serial._session;
     var body = [
-      "for name in ('boot.py', 'boot.tmp', 'ble_config.json'):",
+      "for name in ('boot.py', 'boot.tmp'):",
       ' try:',
       '  os.remove(name)',
       ' except OSError:',
