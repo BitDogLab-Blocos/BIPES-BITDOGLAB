@@ -39,10 +39,15 @@ Baixe o arquivo correspondente ao seu sistema operacional na aba [**Releases**](
 ## Como usar no Linux (`BIPES-BitDogLab-Offline.pyz`)
 
 1. Copie **`BIPES-BitDogLab-Offline.pyz`** para uma pasta no computador (ou deixe no pendrive).
-2. Abra o terminal nessa pasta e execute:
+2. Abra o terminal nessa pasta (clique com o botão direito → **Open in Terminal**) e execute:
    ```bash
    python3 BIPES-BitDogLab-Offline.pyz
    ```
+
+   | Passo 1 — Clique direito → **Open in Terminal** | Passo 2 — Execute `python3 BIPES-BitDogLab-Offline.pyz` |
+   | :---: | :---: |
+   | ![Linux passo 1](images/linux-1-abrir-terminal.png) | ![Linux passo 2](images/linux-2-executar-pyz.png) |
+
    - *(Opcional: em discos formatados em Linux, você pode rodar `chmod +x BIPES-BitDogLab-Offline.pyz` uma vez e abrir com 2 cliques. Em pendrives FAT32, use o comando `python3` acima.)*
 3. O navegador padrão abrirá automaticamente em `http://127.0.0.1:<porta>/src/pages/`.
 4. Caso seja a primeira vez usando porta serial no Linux, siga o guia [tutorial_linux.md](../tutorial_linux.md) para permissão do grupo `dialout` (e [tutorial_firefox.md](../tutorial_firefox.md) se usar Firefox).
