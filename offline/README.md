@@ -1,6 +1,6 @@
-# BIPES-BitDogLab Offline (Windows e Linux)
+# BIPES-BitDogLab Offline (Windows, Linux e Android)
 
-Versão **100% offline e portátil** da plataforma **BIPES-BitDogLab**, pensada para escolas públicas e laboratórios sem acesso à internet.
+Versão **100% offline e portátil** da plataforma **BIPES-BitDogLab**, pensada para escolas públicas, laboratórios sem acesso à internet e ambientes sem computadores (via celular/tablet Android).
 
 - **Sem instalação** e **sem senha de administrador** (`sudo`/UAC);
 - **Arquivo único portátil** (cabe em qualquer pendrive ou na Área de Trabalho);
@@ -17,6 +17,7 @@ Baixe o arquivo correspondente ao seu sistema operacional na aba [**Releases**](
 |---|---|---:|---|
 | **Windows 10 / 11** | `BIPES-BitDogLab-Offline.exe` | ~77,6 MB | Nenhum (.NET já vem no Windows) |
 | **Linux** (Ubuntu, Zorin, Fedora, Debian) | `BIPES-BitDogLab-Offline.pyz` | ~77,6 MB | `python3` (já vem de fábrica no Linux) |
+| **Android (Mobile)** | `BitDogLab-Offline.apk` | ~45,1 MB | Android 8.0+, adaptador OTG/USB-C e cabo de dados |
 
 ---
 
@@ -45,6 +46,22 @@ Baixe o arquivo correspondente ao seu sistema operacional na aba [**Releases**](
    - *(Opcional: em discos formatados em Linux, você pode rodar `chmod +x BIPES-BitDogLab-Offline.pyz` uma vez e abrir com 2 cliques. Em pendrives FAT32, use o comando `python3` acima.)*
 3. O navegador padrão abrirá automaticamente em `http://127.0.0.1:<porta>/src/pages/`.
 4. Caso seja a primeira vez usando porta serial no Linux, siga o guia [tutorial_linux.md](../tutorial_linux.md) para permissão do grupo `dialout` (e [tutorial_firefox.md](../tutorial_firefox.md) se usar Firefox).
+
+---
+
+## Como usar no Android — Versão Mobile (`BitDogLab-Offline.apk`)
+
+Para escolas ou oficinas **sem computadores**, o aplicativo **`BitDogLab-Offline.apk`** empacota exatamente a mesma interface web, blocos e exemplos para rodar **100% offline** em smartphones e tablets Android (8.0+), conectando-se à BitDogLab via **USB Host / OTG (CDC/ACM)** sem *root* e sem internet:
+
+1. Baixe **`BitDogLab-Offline.apk`** (~45,1 MB) na aba [**Releases**](https://github.com/BitDogLab-Blocos/BIPES-BITDOGLAB/releases) e instale no dispositivo Android *(habilite "Fontes desconhecidas" se solicitado)*;
+2. Conecte a BitDogLab ao celular/tablet usando um **adaptador OTG / USB-C** e um **cabo USB de dados**;
+3. Abra o app **BitDogLab**, aceite a permissão USB do Android e programe normalmente (executar no REPL ou salvar `main.py`).
+
+<p align="center">
+  <img src="../src/mobile/docs/images/android-workspace.png" alt="Interface móvel BitDogLab no Android" width="260">
+</p>
+
+Mais detalhes técnicos do app Android em [src/mobile/README.md](../src/mobile/README.md).
 
 ---
 
