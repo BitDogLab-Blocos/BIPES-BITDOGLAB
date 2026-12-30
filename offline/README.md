@@ -24,7 +24,11 @@ Baixe o arquivo correspondente ao seu sistema operacional na aba [**Releases**](
 
 1. Copie **`BIPES-BitDogLab-Offline.exe`** para um pendrive ou para a Área de Trabalho do computador.
 2. Dê **2 cliques** no arquivo `BIPES-BitDogLab-Offline.exe`.
-   - *(Na primeira vez, o Windows SmartScreen pode exibir um aviso por ser um executável sem assinatura comercial; clique em **Mais informações → Executar assim mesmo**.)*
+   - Na primeira vez, o Windows SmartScreen pode exibir um aviso por ser um executável *open-source* sem certificado comercial. Basta clicar em **Mais informações** e depois em **Executar assim mesmo** (não precisa de senha de administrador):
+
+   | Passo 1 — Clique em **Mais informações** | Passo 2 — Clique em **Executar assim mesmo** |
+   | :---: | :---: |
+   | ![SmartScreen passo 1](images/smartscreen-1-mais-informacoes.png) | ![SmartScreen passo 2](images/smartscreen-2-executar-assim-mesmo.png) |
 3. Uma janela preta de status abrirá informando o endereço local (`http://127.0.0.1:<porta>/src/pages/`) e o navegador padrão abrirá automaticamente já na interface do BIPES-BitDogLab.
 4. Conecte a **BitDogLab** na porta USB, clique em **Conectar** na interface e programe normalmente — **100% sem internet**.
 5. Mantenha a janela preta aberta enquanto usa a plataforma. Ao terminar, basta fechá-la (ou pressionar `Ctrl + C`).
