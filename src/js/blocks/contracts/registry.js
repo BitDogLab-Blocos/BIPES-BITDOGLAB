@@ -44,6 +44,7 @@
       servoJoystickSameDirection: 'Escolha direções diferentes para aumentar e diminuir o ângulo do servo. A mesma direção não consegue fazer os dois movimentos.',
       servoRaiseAngleOrder: 'Para aumentar o ângulo do servo, o número inicial deve ser menor que o número final.',
       servoLowerAngleOrder: 'Para diminuir o ângulo do servo, o número inicial deve ser maior que o número final.',
+      cronometroNameMismatch: 'O nome do cronômetro "%1" está diferente do usado nos blocos de controle (%2). Use exatamente o mesmo nome em todos os blocos do cronômetro.',
       generic: 'Revise a conexão deste bloco.'
     },
     en: {
@@ -83,6 +84,7 @@
       servoJoystickSameDirection: 'Choose different directions to increase and decrease the servo angle. The same direction cannot perform both movements.',
       servoRaiseAngleOrder: 'To increase the servo angle, the initial number must be less than the final number.',
       servoLowerAngleOrder: 'To decrease the servo angle, the initial number must be greater than the final number.',
+      cronometroNameMismatch: 'The stopwatch name "%1" does not match the control blocks (%2). Use the exact same name in all stopwatch blocks.',
       generic: 'Review this block connection.'
     }
   };

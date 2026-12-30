@@ -1190,6 +1190,66 @@
     }
   }
 
+  function validateCronometroRules(blocks, warnings) {
+    var controlTypes = ['cronometro_iniciar', 'cronometro_parar', 'cronometro_reiniciar'];
+    var displayTypes = ['cronometro_mostrar', 'tempo_cronometro'];
+
+    function normalizeKey(name) {
+      return String(name || '').replace(/[^a-zA-Z0-9]/g, '_');
+    }
+
+    var startedKeys = {};
+    var startedLabels = [];
+    var controlKeys = {};
+    var controlLabels = [];
+    var allCronoBlocks = [];
+
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (!block || !block.getFieldValue) continue;
+      var isControl = controlTypes.indexOf(block.type) !== -1;
+      var isDisplay = displayTypes.indexOf(block.type) !== -1;
+      if (!isControl && !isDisplay) continue;
+
+      var rawName = String(block.getFieldValue('NAME') || '').trim();
+      var key = normalizeKey(rawName);
+      allCronoBlocks.push({ block: block, rawName: rawName, key: key, isControl: isControl, isDisplay: isDisplay });
+
+      if (block.type === 'cronometro_iniciar') {
+        if (!startedKeys[key]) {
+          startedKeys[key] = true;
+          startedLabels.push(rawName || '(vazio)');
+        }
+      }
+      if (isControl) {
+        if (!controlKeys[key]) {
+          controlKeys[key] = true;
+          controlLabels.push(rawName || '(vazio)');
+        }
+      }
+    }
+
+    var hasStarted = startedLabels.length > 0;
+    var hasControl = controlLabels.length > 0;
+    if (!hasStarted && !hasControl) return;
+
+    var refKeys = hasStarted ? startedKeys : controlKeys;
+    var refLabelsText = (hasStarted ? startedLabels : controlLabels).join(', ');
+
+    for (var j = 0; j < allCronoBlocks.length; j++) {
+      var item = allCronoBlocks[j];
+      if (hasStarted && item.block.type === 'cronometro_iniciar') continue;
+      if (!hasStarted && item.isControl) continue;
+      if (!refKeys[item.key]) {
+        addWarning(
+          warnings,
+          item.block,
+          format2(msg('cronometroNameMismatch'), item.rawName || '(vazio)', refLabelsText)
+        );
+      }
+    }
+  }
+
   function validateWorkspace(workspace) {
     var allBlocks = getWorkspaceBlocks(workspace);
     var blocks = allBlocks.filter(isBlockEffectivelyEnabled);
@@ -1236,6 +1296,7 @@
     validateOledImages(blocks, warnings);
     validateFunctionPlotterRules(blocks, warnings);
     validateServoRules(blocks, warnings);
+    validateCronometroRules(blocks, warnings);
     validateServoOledV7PinConflicts(blocks, warnings);
     validateDht11V7PinConflicts(blocks, warnings);
     validateDht11Aht20V7I2c0Conflicts(blocks, warnings);
